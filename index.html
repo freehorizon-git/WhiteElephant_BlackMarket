@@ -36,7 +36,7 @@
     }
 
     .container { width: 100%; max-width: 430px; perspective: 1200px; }
-    .container.wide { max-width: 700px; }
+    .container.wide { max-width: 740px; }
 
     .header-tag {
       text-align: center;
@@ -47,6 +47,20 @@
       color: var(--gold);
       margin-bottom: 14px;
       opacity: 0.9;
+    }
+
+    .gm-back-bar { margin-bottom: 12px; text-align: center; }
+
+    .gm-back-btn {
+      background: rgba(212, 175, 55, 0.12);
+      color: var(--gold-bright);
+      border: 1px solid var(--gold);
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-family: 'Special Elite', monospace;
+      font-size: 12px;
+      letter-spacing: 1px;
+      cursor: pointer;
     }
 
     .dossier-wrapper {
@@ -165,17 +179,18 @@
 
     .tier-pill {
       font-family: 'Special Elite', monospace;
-      background: linear-gradient(135deg, rgba(212, 175, 55, 0.34), rgba(212, 175, 55, 0.15));
-      color: var(--gold-bright);
       font-size: 12.5px;
       font-weight: 700;
       letter-spacing: 1.5px;
       text-transform: uppercase;
       padding: 6px 12px;
       border-radius: 5px;
-      border: 1.5px solid var(--gold);
-      box-shadow: 0 0 14px rgba(212, 175, 55, 0.25);
     }
+
+    .tier-jackpot { background: linear-gradient(135deg, rgba(212, 175, 55, 0.36), rgba(212, 175, 55, 0.14)); color: #ffe07d; border: 1.5px solid #d4af37; box-shadow: 0 0 16px rgba(212, 175, 55, 0.32); }
+    .tier-contender { background: linear-gradient(135deg, rgba(46, 184, 114, 0.32), rgba(46, 184, 114, 0.12)); color: #69db7c; border: 1.5px solid #2fb371; box-shadow: 0 0 14px rgba(47, 179, 113, 0.25); }
+    .tier-utility { background: linear-gradient(135deg, rgba(77, 171, 247, 0.32), rgba(77, 171, 247, 0.12)); color: #74c0fc; border: 1.5px solid #339af0; box-shadow: 0 0 14px rgba(51, 154, 240, 0.25); }
+    .tier-wildcard { background: linear-gradient(135deg, rgba(224, 62, 62, 0.32), rgba(224, 62, 62, 0.12)); color: #ff8787; border: 1.5px solid #e03e3e; box-shadow: 0 0 14px rgba(224, 62, 62, 0.25); }
 
     .budget-block {
       text-align: center;
@@ -186,48 +201,15 @@
       border: 1px dashed var(--gold-dim);
     }
 
-    .budget-label {
-      font-family: 'Special Elite', monospace;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 2.2px;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
-    .budget-amount {
-      font-family: 'Special Elite', monospace;
-      font-size: 42px;
-      color: var(--gold-bright);
-      line-height: 1;
-      margin-bottom: 6px;
-    }
-
+    .budget-label { font-family: 'Special Elite', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 2.2px; color: var(--muted); margin-bottom: 12px; }
+    .budget-amount { font-family: 'Special Elite', monospace; font-size: 42px; color: var(--gold-bright); line-height: 1; margin-bottom: 6px; }
     .budget-note { font-size: 10.5px; color: var(--muted); font-style: italic; }
 
-    .prompt-block {
-      flex-grow: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 8px 6px;
-    }
-
+    .prompt-block { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px 6px; }
     .prompt-title { font-family: 'Caveat', cursive; font-size: 31px; font-weight: 700; color: #ffffff; line-height: 1.15; margin-bottom: 8px; }
     .prompt-desc { font-family: 'Caveat', cursive; font-size: 22px; font-weight: 600; line-height: 1.32; color: #dfd9c8; }
 
-    .agency-seal-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      border-top: 1px dashed var(--card-border);
-      padding-top: 12px;
-      margin-top: 6px;
-    }
-
+    .agency-seal-wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px dashed var(--card-border); padding-top: 12px; margin-top: 6px; }
     .back-footer { font-size: 10.5px; color: var(--muted); text-align: left; line-height: 1.4; flex: 1; }
 
     .agency-stamp {
@@ -248,51 +230,52 @@
     .agency-stamp-main { font-size: 10px; letter-spacing: 1px; font-weight: bold; }
     .agency-stamp-sub { font-size: 7px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.8; }
 
-    .gm-panel {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 24px 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
-    }
-
+    .gm-panel { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 22px 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7); }
     .gm-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px dashed var(--card-border); padding-bottom: 14px; margin-bottom: 14px; }
     .gm-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
     .control-box { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .control-box label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
     .control-input { width: 74px; background: #0b0c0f; border: 1px solid var(--gold-dim); border-radius: 6px; padding: 6px 8px; color: var(--gold-bright); font-family: 'Special Elite', monospace; font-size: 16px; text-align: right; }
 
-    .gm-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; background: rgba(0, 0, 0, 0.35); padding: 12px; border-radius: 8px; border: 1px solid var(--card-border); text-align: center; }
+    .gm-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; background: rgba(0, 0, 0, 0.35); padding: 12px; border-radius: 8px; border: 1px solid var(--card-border); text-align: center; }
     .stat-val { font-family: 'Special Elite', monospace; font-size: 18px; color: var(--gold-bright); }
     .stat-val.ok { color: var(--green); }
     .stat-val.warn { color: #ff6b6b; }
     .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
 
-    .prompt-list { max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; margin-bottom: 16px; }
-    .prompt-row { display: grid; grid-template-columns: 24px 1fr 150px 76px; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border); border-radius: 8px; padding: 9px 10px; }
-    .prompt-row.inactive { opacity: 0.45; }
-    .prompt-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--gold); cursor: pointer; }
-    .row-name { font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
-    .row-select, .price-wrap { background: #0b0c0f; color: var(--text); border: 1px solid var(--card-border); border-radius: 6px; padding: 6px; font-family: 'Courier Prime', monospace; font-size: 11.5px; width: 100%; }
-    .price-wrap { display: flex; align-items: center; padding: 0 8px; }
+    .save-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 11px; color: var(--muted); }
+    .mini-btn { background: rgba(255, 255, 255, 0.05); color: var(--text); border: 1px solid var(--card-border); border-radius: 5px; padding: 5px 10px; font-family: 'Courier Prime', monospace; font-size: 11px; cursor: pointer; }
+    .mini-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+    .mini-btn.danger:hover { border-color: var(--crimson); color: #ff8787; }
+
+    .prompt-list { max-height: 410px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin-bottom: 14px; }
+    .prompt-card-editor { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; }
+    .prompt-card-editor.inactive { opacity: 0.45; }
+
+    .editor-top { display: grid; grid-template-columns: 22px 1fr 145px 72px auto; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .editor-top input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--gold); cursor: pointer; }
+    .edit-title, .edit-desc, .row-select, .price-wrap { background: #0b0c0f; color: var(--text); border: 1px solid var(--card-border); border-radius: 6px; padding: 6px 8px; font-family: 'Courier Prime', monospace; font-size: 12px; width: 100%; }
+    .edit-title { font-weight: 700; color: #ffffff; }
+    .edit-desc { resize: vertical; min-height: 46px; font-size: 11.5px; color: #cfd4de; line-height: 1.4; }
+    .price-wrap { display: flex; align-items: center; padding: 0 6px; }
     .price-wrap span { color: var(--muted); font-size: 12px; margin-right: 2px; }
     .row-price { background: transparent; border: none; color: var(--gold-bright); font-family: 'Courier Prime', monospace; font-size: 13px; font-weight: bold; text-align: right; width: 100%; padding: 6px 0; outline: none; }
 
-    .gm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn { flex: 1; min-width: 160px; padding: 13px 16px; background: var(--gold); color: #0c0d10; font-family: 'Special Elite', monospace; font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; border: none; border-radius: 8px; cursor: pointer; text-align: center; }
+    .gm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { flex: 1; min-width: 140px; padding: 12px 14px; background: var(--gold); color: #0c0d10; font-family: 'Special Elite', monospace; font-weight: 700; font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; border: none; border-radius: 8px; cursor: pointer; text-align: center; }
     .btn-outline { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
 
-    .output-box { margin-top: 18px; border-top: 1px dashed var(--card-border); padding-top: 16px; }
-    .output-note { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .output-box { margin-top: 16px; border-top: 1px dashed var(--card-border); padding-top: 14px; }
+    .output-note { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.45; }
     .link-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #0b0c0f; border: 1px solid var(--card-border); padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; }
     .link-text { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
     .copy-btn { background: var(--gold-dim); color: var(--gold-bright); border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 5px; padding: 5px 10px; font-family: 'Special Elite', monospace; font-size: 11px; cursor: pointer; flex-shrink: 0; }
     .copy-btn.copied { background: #1f4d2e; color: #8ce99a; border-color: #37b24d; }
     .hidden { display: none !important; }
 
-    @media (max-width: 480px) {
-      .prompt-row { grid-template-columns: 22px 1fr; }
-      .row-select, .price-wrap { grid-column: 2; }
+    @media (max-width: 540px) {
+      .editor-top { grid-template-columns: 22px 1fr; }
+      .row-select, .price-wrap, .row-actions { grid-column: 2; }
     }
   </style>
 </head>
@@ -301,11 +284,15 @@
   <div id="mainContainer" class="container wide">
     <div class="header-tag">White Elephant // Black Market Edition</div>
 
+    <div id="gmBackBar" class="gm-back-bar hidden">
+      <button type="button" id="backToGmBtn" class="gm-back-btn">← Back to GM Terminal</button>
+    </div>
+
     <div id="gmView" class="gm-panel hidden">
       <div class="gm-top-bar">
         <div>
           <h2 class="front-title" style="margin-bottom:4px;">GM Dossier Terminal</h2>
-          <p class="front-sub" style="font-size:12px;">Set player count, buy-in, active prompts & exact target dollars.</p>
+          <p class="front-sub" style="font-size:12px;">Customize prompts, add new cards, set budgets & generate blind links.</p>
         </div>
         <div class="classified-stamp" style="font-size:11px; padding:4px 10px;">GM Blind Mode</div>
       </div>
@@ -313,7 +300,7 @@
       <div class="gm-controls">
         <div class="control-box">
           <label for="playerCountInput">Target Players</label>
-          <input type="number" id="playerCountInput" class="control-input" value="10" min="2" max="30" step="1" />
+          <input type="number" id="playerCountInput" class="control-input" value="10" min="2" max="40" step="1" />
         </div>
         <div class="control-box">
           <label for="buyInInput">Buy-In ($)</label>
@@ -336,11 +323,20 @@
         </div>
       </div>
 
+      <div class="save-bar">
+        <span id="saveStatus">Auto-saved locally</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
+          <button type="button" id="saveNowBtn" class="mini-btn">Save</button>
+          <button type="button" id="resetBtn" class="mini-btn danger">Reset</button>
+        </div>
+      </div>
+
       <div id="promptList" class="prompt-list"></div>
 
       <div class="gm-actions">
         <button type="button" id="generateBtn" class="btn">Generate Blind URLs</button>
-        <button type="button" id="previewBtn" class="btn btn-outline">Preview Sample Card</button>
+        <button type="button" id="previewBtn" class="btn btn-outline">Preview Test Card</button>
       </div>
 
       <div id="outputBox" class="output-box hidden">
@@ -378,7 +374,7 @@
           <div class="budget-block">
             <div class="budget-label">Target Gift Budget</div>
             <div class="budget-amount" id="budgetAmount">$--</div>
-            <div class="budget-note">Aim as close to this exact value as possible</div>
+            <div class="budget-note">Aim as close to this value as possible</div>
           </div>
         </div>
 
@@ -407,43 +403,67 @@
     fontLink.href = atob('aHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbS9jc3MyP2ZhbWlseT1DYXZlYXQ6d2dodEA2MDA7NzAwJmZhbWlseT1Db3VyaWVyK1ByaW1lOml0YWwsd2dodEAwLDQwMDswLDcwMDsxLDQwMCZmYW1pbHk9U3BlY2lhbCtFbGl0ZSZkaXNwbGF5PXN3YXA=');
     document.head.appendChild(fontLink);
 
-    const ALL_PROMPTS = [
-      { active: true,  tier: "Tier 1: Jackpot",   price: 65, title: "Main Character Energy", desc: "\"Buy something that makes a person feel as though the camera just panned to them in slow motion while a cello played in the background. Make them look expensive, dramatic, and slightly untouchable.\"" },
-      { active: true,  tier: "Tier 1: Jackpot",   price: 65, title: "The Upgrade", desc: "A dramatically nicer, luxury version of a boring everyday object." },
-      { active: false, tier: "Tier 1: Jackpot",   price: 65, title: "Compact Luxury", desc: "It’s often said that big things come in small packages. Purchase a gift that when opened, can fit inside one adult hand." },
-      { active: true,  tier: "Tier 2: Contender", price: 30, title: "Bad Influence", desc: "Something decadent, indulgent, or slightly rebellious bought from an upscale or specialty shop." },
-      { active: true,  tier: "Tier 2: Contender", price: 30, title: "“Hol’ up, Let Him Cook”", desc: "Not a chef? No problem. Let the recipient of this gift do the work." },
-      { active: true,  tier: "Tier 2: Contender", price: 30, title: "Body Count", desc: "Something meant to be applied to, rubbed on, or worn directly on bare skin." },
-      { active: false, tier: "Tier 2: Contender", price: 30, title: "Unfinished Business", desc: "\"Some stories remain open to interpretation long after the credits roll. Leave the ending up to the poor soul who unwraps this gift. Give them something they must build, brew, solve, or wait to see bloom.\"" },
-      { active: false, tier: "Tier 2: Contender", price: 30, title: "Midnight Craving", desc: "Something meant to be eaten, brewed, poured, or consumed after 10:00 PM." },
-      { active: true,  tier: "Tier 3: Utility",   price: 20, title: "The Guilty Necessity", desc: "Something mildly unglamorous or weirdly specific that everyone secretly loves having around the house." },
-      { active: true,  tier: "Tier 3: Utility",   price: 20, title: "Lights Off", desc: "Something strictly meant to be used in the dark or behind closed doors." },
-      { active: true,  tier: "Tier 3: Utility",   price: 20, title: "Existential Dread (Comfort Edition)", desc: "Something small, oddly soothing, or darkly funny that helps you cope with being a functioning adult." },
-      { active: false, tier: "Tier 3: Utility",   price: 20, title: "Nostalgia", desc: "Something harkening back to a simpler time or short-lived fad (need not be within your lifetime)." },
-      { active: false, tier: "Tier 3: Utility",   price: 20, title: "311", desc: "Something that buzzes, vibrates, or makes a distinct noise when turned on or used." },
-      { active: true,  tier: "Tier 4: Wildcard",  price: 10, title: "A Real Head-Scratcher", desc: "\"The highest form of art is watching someone stare at an object for ten full seconds before whispering, ‘Wait… what is this for?’ Manufacture that exact silence.\"" },
-      { active: true,  tier: "Tier 4: Wildcard",  price: 10, title: "Red Flag", desc: "\"Imagine a stranger walking into your apartment, spotting this single object on the table, and quietly backing toward the exit. Purchase that exact misunderstanding.\"" },
-      { active: false, tier: "Tier 4: Wildcard",  price: 10, title: "Suspiciously Specific", desc: "\"Somewhere out there is a hyper-specific Tuesday evening problem that nobody at this party knew they had. Hand them the bizarrely precise solution.\"" },
-      { active: false, tier: "Tier 4: Wildcard",  price: 10, title: "\"Dirty\"", desc: "\"‘There is nothing quite so delightful as getting one’s hands a little dirty,’ she said, refusing to elaborate. Take that as literally or as shamelessly as you dare.\"" }
-    ];
-    const TIERS = ["Tier 1: Jackpot", "Tier 2: Contender", "Tier 3: Utility", "Tier 4: Wildcard"];
+    const STORAGE_KEY = 'bm_elephant_gm_state_v1';
 
-    function encodeToken(idx, tierIdx, price, fileId) {
-      const raw = [idx, tierIdx, price, fileId].join('|');
-      return btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const DEFAULT_PROMPTS = [
+      { active: true,  tier: "Tier: Jackpot",   price: 65, title: "Main Character Energy", desc: "\"Buy something that makes a person feel as though the camera just panned to them in slow motion while a cello played in the background. Make them look expensive, dramatic, and slightly untouchable.\"" },
+      { active: true,  tier: "Tier: Jackpot",   price: 65, title: "The Upgrade", desc: "A dramatically nicer, luxury version of a boring everyday object." },
+      { active: false, tier: "Tier: Jackpot",   price: 65, title: "Compact Luxury", desc: "It’s often said that big things come in small packages. Purchase a gift that when opened, can fit inside one adult hand." },
+      { active: true,  tier: "Tier: Contender", price: 30, title: "Bad Influence", desc: "Something decadent, indulgent, or slightly rebellious bought from an upscale or specialty shop." },
+      { active: true,  tier: "Tier: Contender", price: 30, title: "“Hol’ up, Let Him Cook”", desc: "Not a chef? No problem. Let the recipient of this gift do the work." },
+      { active: true,  tier: "Tier: Contender", price: 30, title: "Body Count", desc: "Something meant to be applied to, rubbed on, or worn directly on bare skin." },
+      { active: false, tier: "Tier: Contender", price: 30, title: "Unfinished Business", desc: "\"Some stories remain open to interpretation long after the credits roll. Leave the ending up to the poor soul who unwraps this gift. Give them something they must build, brew, solve, or wait to see bloom.\"" },
+      { active: false, tier: "Tier: Contender", price: 30, title: "Midnight Craving", desc: "Something meant to be eaten, brewed, poured, or consumed after 10:00 PM." },
+      { active: true,  tier: "Tier: Utility",   price: 20, title: "The Guilty Necessity", desc: "Something mildly unglamorous or weirdly specific that everyone secretly loves having around the house." },
+      { active: true,  tier: "Tier: Utility",   price: 20, title: "Lights Off", desc: "Something strictly meant to be used in the dark or behind closed doors." },
+      { active: true,  tier: "Tier: Utility",   price: 20, title: "Existential Dread (Comfort Edition)", desc: "Something small, oddly soothing, or darkly funny that helps you cope with being a functioning adult." },
+      { active: false, tier: "Tier: Utility",   price: 20, title: "Nostalgia", desc: "Something harkening back to a simpler time or short-lived fad (need not be within your lifetime)." },
+      { active: false, tier: "Tier: Utility",   price: 20, title: "311", desc: "Something that buzzes, vibrates, or makes a distinct noise when turned on or used." },
+      { active: true,  tier: "Tier: Wildcard",  price: 10, title: "A Real Head-Scratcher", desc: "\"The highest form of art is watching someone stare at an object for ten full seconds before whispering, ‘Wait… what is this for?’ Manufacture that exact silence.\"" },
+      { active: true,  tier: "Tier: Wildcard",  price: 10, title: "Red Flag", desc: "\"Imagine a stranger walking into your apartment, spotting this single object on the table, and quietly backing toward the exit. Purchase that exact misunderstanding.\"" },
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "Suspiciously Specific", desc: "\"Somewhere out there is a hyper-specific Tuesday evening problem that nobody at this party knew they had. Hand them the bizarrely precise solution.\"" },
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "\"Dirty\"", desc: "\"‘There is nothing quite so delightful as getting one’s hands a little dirty,’ she said, refusing to elaborate. Take that as literally or as shamelessly as you dare.\"" }
+    ];
+    const TIERS = ["Tier: Jackpot", "Tier: Contender", "Tier: Utility", "Tier: Wildcard"];
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.prompts)) {
+          return saved;
+        }
+      } catch (e) {}
+      return {
+        players: 10,
+        buyIn: 30,
+        prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS))
+      };
     }
 
-    function decodeToken(token) {
-      let b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+    function saveState(manual) {
+      state.players = Math.max(1, Math.round(Number(document.getElementById('playerCountInput').value) || 10));
+      state.buyIn = Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 30));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const status = document.getElementById('saveStatus');
+        status.textContent = manual ? 'Saved to browser!' : 'Auto-saved';
+        if (manual) setTimeout(() => { status.textContent = 'Auto-saved locally'; }, 1800);
+      } catch (e) {}
+    }
+
+    function encodePayload(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodePayload(b64url) {
+      let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
       while (b64.length % 4) b64 += '=';
-      const parts = atob(b64).split('|');
-      if (parts.length !== 4) return null;
-      const item = ALL_PROMPTS[Number(parts[0])];
-      const tier = TIERS[Number(parts[1])];
-      const price = Number(parts[2]);
-      const id = parts[3];
-      if (!item || !tier || isNaN(price)) return null;
-      return { id: id, t: tier, b: '$' + price, p: item.title, d: item.desc };
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
     }
 
     function randomFileId() {
@@ -453,26 +473,48 @@
       return id;
     }
 
+    function applyTierBadgeStyle(el, tierStr) {
+      el.textContent = tierStr;
+      el.className = 'tier-pill';
+      if (tierStr.includes('Jackpot')) el.classList.add('tier-jackpot');
+      else if (tierStr.includes('Contender')) el.classList.add('tier-contender');
+      else if (tierStr.includes('Utility')) el.classList.add('tier-utility');
+      else el.classList.add('tier-wildcard');
+    }
+
     function renderGMList() {
+      document.getElementById('playerCountInput').value = state.players;
+      document.getElementById('buyInInput').value = state.buyIn;
+
       const list = document.getElementById('promptList');
       list.innerHTML = '';
 
-      ALL_PROMPTS.forEach((item, idx) => {
-        const row = document.createElement('div');
-        row.className = 'prompt-row' + (item.active ? '' : ' inactive');
+      state.prompts.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'prompt-card-editor' + (item.active ? '' : ' inactive');
+
+        const top = document.createElement('div');
+        top.className = 'editor-top';
 
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.checked = item.active;
         cb.addEventListener('change', () => {
           item.active = cb.checked;
-          row.className = 'prompt-row' + (item.active ? '' : ' inactive');
+          card.className = 'prompt-card-editor' + (item.active ? '' : ' inactive');
           updateStats();
+          saveState(false);
         });
 
-        const name = document.createElement('div');
-        name.className = 'row-name';
-        name.textContent = item.title;
+        const titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleInput.className = 'edit-title';
+        titleInput.value = item.title;
+        titleInput.placeholder = 'Card Title';
+        titleInput.addEventListener('input', () => {
+          item.title = titleInput.value;
+          saveState(false);
+        });
 
         const sel = document.createElement('select');
         sel.className = 'row-select';
@@ -483,17 +525,18 @@
           if (t === item.tier) opt.selected = true;
           sel.appendChild(opt);
         });
-        sel.addEventListener('change', () => { item.tier = sel.value; });
+        sel.addEventListener('change', () => {
+          item.tier = sel.value;
+          saveState(false);
+        });
 
         const priceWrap = document.createElement('div');
         priceWrap.className = 'price-wrap';
         const dollar = document.createElement('span');
         dollar.textContent = '$';
-
         const price = document.createElement('input');
         price.type = 'number';
         price.inputMode = 'numeric';
-        price.pattern = '[0-9]*';
         price.className = 'row-price';
         price.value = item.price;
         price.min = 1;
@@ -501,27 +544,72 @@
         price.addEventListener('input', () => {
           item.price = Math.max(0, Math.round(Number(price.value) || 0));
           updateStats();
+          saveState(false);
         });
-
         priceWrap.appendChild(dollar);
         priceWrap.appendChild(price);
 
-        row.appendChild(cb);
-        row.appendChild(name);
-        row.appendChild(sel);
-        row.appendChild(priceWrap);
-        list.appendChild(row);
+        const actionsWrap = document.createElement('div');
+        actionsWrap.className = 'row-actions';
+        actionsWrap.style.display = 'flex';
+        actionsWrap.style.gap = '4px';
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'mini-btn';
+        prevBtn.textContent = 'View';
+        prevBtn.addEventListener('click', () => {
+          renderCard({
+            id: 'PREV',
+            t: item.tier,
+            b: '$' + (Math.round(Number(item.price)) || 0),
+            p: item.title || 'Untitled Directive',
+            d: item.desc || ''
+          }, true);
+        });
+        actionsWrap.appendChild(prevBtn);
+
+        if (item.custom) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'mini-btn danger';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', () => {
+            state.prompts.splice(idx, 1);
+            renderGMList();
+            saveState(false);
+          });
+          actionsWrap.appendChild(delBtn);
+        }
+
+        top.appendChild(cb);
+        top.appendChild(titleInput);
+        top.appendChild(sel);
+        top.appendChild(priceWrap);
+        top.appendChild(actionsWrap);
+
+        const descInput = document.createElement('textarea');
+        descInput.className = 'edit-desc';
+        descInput.value = item.desc;
+        descInput.placeholder = 'Enter operative gift prompt...';
+        descInput.addEventListener('input', () => {
+          item.desc = descInput.value;
+          saveState(false);
+        });
+
+        card.appendChild(top);
+        card.appendChild(descInput);
+        list.appendChild(card);
       });
 
       updateStats();
     }
-
     function updateStats() {
       const targetPlayers = Math.max(1, Math.round(Number(document.getElementById('playerCountInput').value) || 0));
       const buyIn = Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 0));
       const targetPot = targetPlayers * buyIn;
 
-      const activeItems = ALL_PROMPTS.filter(p => p.active);
+      const activeItems = state.prompts.filter(p => p.active);
       const selectedCount = activeItems.length;
       const allocatedPot = activeItems.reduce((sum, p) => sum + (Math.round(Number(p.price)) || 0), 0);
 
@@ -537,13 +625,10 @@
     }
 
     function generateBlindLinks() {
-      const activeWithIdx = ALL_PROMPTS
-        .map((item, idx) => ({ item, idx }))
-        .filter(entry => entry.item.active);
+      const activeItems = state.prompts.filter(p => p.active);
+      if (activeItems.length === 0) return;
 
-      if (activeWithIdx.length === 0) return;
-
-      const shuffled = activeWithIdx.slice();
+      const shuffled = activeItems.slice();
       for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
@@ -554,11 +639,15 @@
       container.innerHTML = '';
       const generatedUrls = [];
 
-      shuffled.forEach((entry, i) => {
-        const tierIdx = Math.max(0, TIERS.indexOf(entry.item.tier));
-        const price = Math.round(Number(entry.item.price) || 0);
-        const token = encodeToken(entry.idx, tierIdx, price, randomFileId());
-        const fullUrl = baseUrl + '#' + token;
+      shuffled.forEach((item, i) => {
+        const payload = {
+          id: randomFileId(),
+          t: item.tier,
+          b: '$' + (Math.round(Number(item.price)) || 0),
+          p: item.title,
+          d: item.desc
+        };
+        const fullUrl = baseUrl + '#' + encodePayload(payload);
         generatedUrls.push(fullUrl);
 
         const row = document.createElement('div');
@@ -599,61 +688,78 @@
       };
     }
 
-    function openPreviewCard() {
-      renderCard({
-        id: 'TEST',
-        t: 'Tier 1: Jackpot',
-        b: '$65',
-        p: 'Sample Operative Directive',
-        d: 'This safe preview lets you check spacing, typography, and the seal animation without revealing any live player links.'
-      });
-    }
-
-    function renderCard(data) {
+    function renderCard(data, fromGmPreview) {
       document.getElementById('mainContainer').classList.remove('wide');
       document.getElementById('gmView').classList.add('hidden');
       document.getElementById('dossierView').classList.remove('hidden');
       document.getElementById('dossierView').classList.remove('revealed');
 
+      const backBar = document.getElementById('gmBackBar');
+      if (fromGmPreview) backBar.classList.remove('hidden');
+      else backBar.classList.add('hidden');
+
       document.getElementById('agentCode').textContent = 'FILE // ' + (data.id || 'XXXX');
-      document.getElementById('tierBadge').textContent = data.t;
+      applyTierBadgeStyle(document.getElementById('tierBadge'), data.t);
       document.getElementById('budgetAmount').textContent = data.b;
       document.getElementById('promptTitle').textContent = data.p;
       document.getElementById('promptDesc').textContent = data.d;
     }
 
-    function route() {
-      const rawHash = window.location.hash.replace('#', '').trim();
-      const container = document.getElementById('mainContainer');
-      const gmView = document.getElementById('gmView');
-      const dossierView = document.getElementById('dossierView');
-
-      if (!rawHash) {
-        container.classList.add('wide');
-        gmView.classList.remove('hidden');
-        dossierView.classList.add('hidden');
-        renderGMList();
-        return;
-      }
-
-      try {
-        const data = decodeToken(rawHash);
-        if (data) {
-          renderCard(data);
-          return;
-        }
-      } catch (e) {}
-
-      container.classList.add('wide');
-      gmView.classList.remove('hidden');
-      dossierView.classList.add('hidden');
+    function showGmTerminal() {
+      document.getElementById('mainContainer').classList.add('wide');
+      document.getElementById('gmBackBar').classList.add('hidden');
+      document.getElementById('dossierView').classList.add('hidden');
+      document.getElementById('gmView').classList.remove('hidden');
       renderGMList();
     }
 
-    document.getElementById('playerCountInput').addEventListener('input', updateStats);
-    document.getElementById('buyInInput').addEventListener('input', updateStats);
+    function route() {
+      const rawHash = window.location.hash.replace('#', '').trim();
+      if (!rawHash) {
+        showGmTerminal();
+        return;
+      }
+      try {
+        const data = decodePayload(rawHash);
+        if (data && data.p && data.b) {
+          renderCard(data, false);
+          return;
+        }
+      } catch (e) {}
+      showGmTerminal();
+    }
+
+    document.getElementById('playerCountInput').addEventListener('input', () => { updateStats(); saveState(false); });
+    document.getElementById('buyInInput').addEventListener('input', () => { updateStats(); saveState(false); });
+    document.getElementById('addCardBtn').addEventListener('click', () => {
+      state.prompts.unshift({
+        active: true,
+        custom: true,
+        tier: 'Tier: Contender',
+        price: 30,
+        title: 'Custom Directive',
+        desc: 'Write your custom shopping constraint here.'
+      });
+      renderGMList();
+      saveState(false);
+    });
+    document.getElementById('saveNowBtn').addEventListener('click', () => saveState(true));
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = { players: 10, buyIn: 30, prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
+      renderGMList();
+    });
     document.getElementById('generateBtn').addEventListener('click', generateBlindLinks);
-    document.getElementById('previewBtn').addEventListener('click', openPreviewCard);
+    document.getElementById('previewBtn').addEventListener('click', () => {
+      renderCard({
+        id: 'TEST',
+        t: 'Tier: Jackpot',
+        b: '$65',
+        p: 'Sample Operative Directive',
+        d: 'This safe preview lets you inspect your color-coded tier badge, target budget spacing, and seal animation.'
+      }, true);
+    });
+    document.getElementById('backToGmBtn').addEventListener('click', showGmTerminal);
     document.getElementById('dossierView').addEventListener('click', () => {
       document.getElementById('dossierView').classList.toggle('revealed');
     });
