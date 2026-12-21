@@ -352,8 +352,14 @@ document.getElementById('dossierView').classList.toggle('revealed');
 }
 window.addEventListener('hashchange', () => loadFromHash());
 window.addEventListener('DOMContentLoaded', () => loadFromHash());
+Aha! That happened because my previous message accidentally broke the <script> tag into two pieces, leaving the JavaScript block unclosed so the page couldn't execute the button click.
+When the <script> tag isn't properly closed at the bottom of the file, the browser renders the HTML title header (WHITE ELEPHANT // BLACK MARKET EDITION) and then stops before running the loadFromHash() function that reveals either the Safe Test Dossier button or the card itself.
 
-    Here is the complete, cleanly formatted index.html file in one continuous code block—ready to copy and paste directly into GitHub.
+How to Fix It in 30 Seconds
+
+1. Open your index.html file on GitHub and click the pencil icon (Edit).
+2. Select everything (Cmd + A), delete it, and paste the clean, verified single-block code below.
+3. Click Commit changes, wait ~30 seconds for the GitHub Pages action to turn green, and reload the page on your iPad.
 html
 <!DOCTYPE html>
 <html lang="en">
@@ -710,9 +716,7 @@ document.getElementById('dossierView').classList.toggle('revealed');
 }
 window.addEventListener('hashchange', () => loadFromHash());
 window.addEventListener('DOMContentLoaded', () => loadFromHash());
+</script>
+</body>
+</html>
 
-
-
-<FollowUp>
-Once you paste this into **`index.html`** and open the **`#TEST`** preview on your iPad Brave browser, let me know how the flip animation looks and which prompts you'd like to swap or trim for your final version!
-</FollowUp>
