@@ -334,7 +334,7 @@ return;
 }
 try {
 const data = JSON.parse(decodeUTF8Base64(VAULT[key]));
-document.getElementById('agentCode').textContent = DOSSIER // ${key.toUpperCase()};
+document.getElementById('agentCode').textContent = "DOSSIER // " + key.toUpperCase();
 document.getElementById('tierBadge').textContent = data.tier;
 document.getElementById('budgetAmount').textContent = data.budget;
 document.getElementById('promptTitle').textContent = data.prompt;
