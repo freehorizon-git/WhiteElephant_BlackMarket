@@ -264,7 +264,7 @@
       <p class="front-sub">
         Use your private guest link to open your confidential assignment, or launch the safe preview below to test animations on iPad/mobile without spoiling the live pool.
       </p>
-      <a href="#TEST" class="btn" onclick="loadFromHash('TEST')">Open Safe Test Dossier</a>
+      <button type="button" class="btn" onclick="openTest()">Open Safe Test Dossier</button>
     </div>
 
     <div id="dossierView" class="dossier-wrapper hidden" onclick="revealDossier()">
@@ -352,6 +352,10 @@ document.getElementById('dossierView').classList.toggle('revealed');
 }
 window.addEventListener('hashchange', () => loadFromHash());
 window.addEventListener('DOMContentLoaded', () => loadFromHash());
+function openTest() {
+window.location.hash = 'TEST';
+loadFromHash('TEST');
+    }
 </script>
 </body>
 </html>
