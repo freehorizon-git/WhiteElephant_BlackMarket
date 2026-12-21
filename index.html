@@ -15,6 +15,7 @@
       --gold-dim: rgba(212, 175, 55, 0.22);
       --crimson: #d93838;
       --crimson-glow: rgba(217, 56, 56, 0.45);
+      --green: #40c057;
       --text: #e8e6df;
       --muted: #8c8d94;
     }
@@ -34,15 +35,8 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .container {
-      width: 100%;
-      max-width: 430px;
-      perspective: 1200px;
-    }
-
-    .container.wide {
-      max-width: 680px;
-    }
+    .container { width: 100%; max-width: 430px; perspective: 1200px; }
+    .container.wide { max-width: 700px; }
 
     .header-tag {
       text-align: center;
@@ -55,7 +49,6 @@
       opacity: 0.9;
     }
 
-    /* ================= DOSSIER CARD ================= */
     .dossier-wrapper {
       position: relative;
       width: 100%;
@@ -65,9 +58,7 @@
       transform-style: preserve-3d;
     }
 
-    .dossier-wrapper.revealed {
-      transform: rotateY(180deg);
-    }
+    .dossier-wrapper.revealed { transform: rotateY(180deg); }
 
     .card-face {
       position: absolute;
@@ -84,11 +75,7 @@
       justify-content: space-between;
     }
 
-    .card-front {
-      align-items: center;
-      text-align: center;
-      border-color: var(--gold-dim);
-    }
+    .card-front { align-items: center; text-align: center; border-color: var(--gold-dim); }
 
     .classified-stamp {
       font-family: 'Special Elite', monospace;
@@ -138,15 +125,8 @@
       border: 1px solid rgba(217, 56, 56, 0.45);
     }
 
-    @keyframes spinSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    .card-front:active .security-latch {
-      transform: scale(0.93);
-      box-shadow: 0 0 40px rgba(217, 56, 56, 0.85);
-    }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .card-front:active .security-latch { transform: scale(0.93); box-shadow: 0 0 40px rgba(217, 56, 56, 0.85); }
 
     .latch-icon {
       font-family: 'Special Elite', monospace;
@@ -156,27 +136,9 @@
       text-shadow: 0 0 10px rgba(255, 77, 77, 0.75);
     }
 
-    .latch-sub {
-      font-size: 9px;
-      letter-spacing: 2px;
-      color: var(--gold);
-      margin-top: 4px;
-      text-transform: uppercase;
-    }
-
-    .front-title {
-      font-family: 'Special Elite', monospace;
-      font-size: 21px;
-      letter-spacing: 1px;
-      margin-bottom: 10px;
-      color: #f4f1ea;
-    }
-
-    .front-sub {
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.55;
-    }
+    .latch-sub { font-size: 9px; letter-spacing: 2px; color: var(--gold); margin-top: 4px; text-transform: uppercase; }
+    .front-title { font-family: 'Special Elite', monospace; font-size: 21px; letter-spacing: 1px; margin-bottom: 10px; color: #f4f1ea; }
+    .front-sub { font-size: 13px; color: var(--muted); line-height: 1.55; }
 
     .tap-hint {
       font-family: 'Special Elite', monospace;
@@ -187,16 +149,8 @@
       animation: pulse 1.8s infinite;
     }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 0.45; }
-      50% { opacity: 1; }
-    }
-
-    /* Back Face */
-    .card-back {
-      transform: rotateY(180deg);
-      border-color: var(--gold);
-    }
+    @keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    .card-back { transform: rotateY(180deg); border-color: var(--gold); }
 
     .back-top {
       display: flex;
@@ -207,18 +161,13 @@
       padding-bottom: 12px;
     }
 
-    .agent-id {
-      font-size: 11px;
-      color: var(--muted);
-      letter-spacing: 1px;
-    }
+    .agent-id { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
 
-    /* Upgraded Prominent Tier Pill */
     .tier-pill {
       font-family: 'Special Elite', monospace;
-      background: linear-gradient(135deg, rgba(212, 175, 55, 0.32), rgba(212, 175, 55, 0.14));
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.34), rgba(212, 175, 55, 0.15));
       color: var(--gold-bright);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
       letter-spacing: 1.5px;
       text-transform: uppercase;
@@ -228,11 +177,10 @@
       box-shadow: 0 0 14px rgba(212, 175, 55, 0.25);
     }
 
-    /* Fixed Vertical Spacing for Spend Target */
     .budget-block {
       text-align: center;
       margin: 14px 0 8px;
-      padding: 14px 12px 12px;
+      padding: 15px 12px 12px;
       background: rgba(0, 0, 0, 0.32);
       border-radius: 8px;
       border: 1px dashed var(--gold-dim);
@@ -244,7 +192,7 @@
       text-transform: uppercase;
       letter-spacing: 2.2px;
       color: var(--muted);
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .budget-amount {
@@ -255,13 +203,8 @@
       margin-bottom: 6px;
     }
 
-    .budget-note {
-      font-size: 10.5px;
-      color: var(--muted);
-      font-style: italic;
-    }
+    .budget-note { font-size: 10.5px; color: var(--muted); font-style: italic; }
 
-    /* Centered Handwritten Prompt */
     .prompt-block {
       flex-grow: 1;
       display: flex;
@@ -272,22 +215,8 @@
       padding: 8px 6px;
     }
 
-    .prompt-title {
-      font-family: 'Caveat', cursive;
-      font-size: 31px;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1.15;
-      margin-bottom: 8px;
-    }
-
-    .prompt-desc {
-      font-family: 'Caveat', cursive;
-      font-size: 22px;
-      font-weight: 600;
-      line-height: 1.32;
-      color: #dfd9c8;
-    }
+    .prompt-title { font-family: 'Caveat', cursive; font-size: 31px; font-weight: 700; color: #ffffff; line-height: 1.15; margin-bottom: 8px; }
+    .prompt-desc { font-family: 'Caveat', cursive; font-size: 22px; font-weight: 600; line-height: 1.32; color: #dfd9c8; }
 
     .agency-seal-wrap {
       display: flex;
@@ -299,13 +228,7 @@
       margin-top: 6px;
     }
 
-    .back-footer {
-      font-size: 10.5px;
-      color: var(--muted);
-      text-align: left;
-      line-height: 1.4;
-      flex: 1;
-    }
+    .back-footer { font-size: 10.5px; color: var(--muted); text-align: left; line-height: 1.4; flex: 1; }
 
     .agency-stamp {
       font-family: 'Special Elite', monospace;
@@ -321,29 +244,10 @@
       flex-shrink: 0;
     }
 
-    .agency-stamp-top {
-      font-size: 8px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      border-bottom: 1px solid rgba(212, 175, 55, 0.4);
-      padding-bottom: 2px;
-      margin-bottom: 2px;
-    }
+    .agency-stamp-top { font-size: 8px; letter-spacing: 1.5px; text-transform: uppercase; border-bottom: 1px solid rgba(212, 175, 55, 0.4); padding-bottom: 2px; margin-bottom: 2px; }
+    .agency-stamp-main { font-size: 10px; letter-spacing: 1px; font-weight: bold; }
+    .agency-stamp-sub { font-size: 7px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.8; }
 
-    .agency-stamp-main {
-      font-size: 10px;
-      letter-spacing: 1px;
-      font-weight: bold;
-    }
-
-    .agency-stamp-sub {
-      font-size: 7px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      opacity: 0.8;
-    }
-
-    /* ================= GM SETUP TERMINAL ================= */
     .gm-panel {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
@@ -352,426 +256,410 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
     }
 
-    .gm-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      border-bottom: 1px dashed var(--card-border);
-      padding-bottom: 14px;
-      margin-bottom: 16px;
+    .gm-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px dashed var(--card-border); padding-bottom: 14px; margin-bottom: 14px; }
+    .gm-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .control-box { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .control-box label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .control-input { width: 74px; background: #0b0c0f; border: 1px solid var(--gold-dim); border-radius: 6px; padding: 6px 8px; color: var(--gold-bright); font-family: 'Special Elite', monospace; font-size: 16px; text-align: right; }
+
+    .gm-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; background: rgba(0, 0, 0, 0.35); padding: 12px; border-radius: 8px; border: 1px solid var(--card-border); text-align: center; }
+    .stat-val { font-family: 'Special Elite', monospace; font-size: 18px; color: var(--gold-bright); }
+    .stat-val.ok { color: var(--green); }
+    .stat-val.warn { color: #ff6b6b; }
+    .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+    .prompt-list { max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; margin-bottom: 16px; }
+    .prompt-row { display: grid; grid-template-columns: 24px 1fr 150px 76px; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border); border-radius: 8px; padding: 9px 10px; }
+    .prompt-row.inactive { opacity: 0.45; }
+    .prompt-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--gold); cursor: pointer; }
+    .row-name { font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .row-select, .price-wrap { background: #0b0c0f; color: var(--text); border: 1px solid var(--card-border); border-radius: 6px; padding: 6px; font-family: 'Courier Prime', monospace; font-size: 11.5px; width: 100%; }
+    .price-wrap { display: flex; align-items: center; padding: 0 8px; }
+    .price-wrap span { color: var(--muted); font-size: 12px; margin-right: 2px; }
+    .row-price { background: transparent; border: none; color: var(--gold-bright); font-family: 'Courier Prime', monospace; font-size: 13px; font-weight: bold; text-align: right; width: 100%; padding: 6px 0; outline: none; }
+
+    .gm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { flex: 1; min-width: 160px; padding: 13px 16px; background: var(--gold); color: #0c0d10; font-family: 'Special Elite', monospace; font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; border: none; border-radius: 8px; cursor: pointer; text-align: center; }
+    .btn-outline { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+
+    .output-box { margin-top: 18px; border-top: 1px dashed var(--card-border); padding-top: 16px; }
+    .output-note { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .link-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #0b0c0f; border: 1px solid var(--card-border); padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; }
+    .link-text { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .copy-btn { background: var(--gold-dim); color: var(--gold-bright); border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 5px; padding: 5px 10px; font-family: 'Special Elite', monospace; font-size: 11px; cursor: pointer; flex-shrink: 0; }
+    .copy-btn.copied { background: #1f4d2e; color: #8ce99a; border-color: #37b24d; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 480px) {
+      .prompt-row { grid-template-columns: 22px 1fr; }
+      .row-select, .price-wrap { grid-column: 2; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="mainContainer" class="container wide">
+    <div class="header-tag">White Elephant // Black Market Edition</div>
+
+    <div id="gmView" class="gm-panel hidden">
+      <div class="gm-top-bar">
+        <div>
+          <h2 class="front-title" style="margin-bottom:4px;">GM Dossier Terminal</h2>
+          <p class="front-sub" style="font-size:12px;">Set player count, buy-in, active prompts & exact target dollars.</p>
+        </div>
+        <div class="classified-stamp" style="font-size:11px; padding:4px 10px;">GM Blind Mode</div>
+      </div>
+
+      <div class="gm-controls">
+        <div class="control-box">
+          <label for="playerCountInput">Target Players</label>
+          <input type="number" id="playerCountInput" class="control-input" value="10" min="2" max="30" step="1" />
+        </div>
+        <div class="control-box">
+          <label for="buyInInput">Buy-In ($)</label>
+          <input type="number" id="buyInInput" class="control-input" value="30" min="1" step="1" />
+        </div>
+      </div>
+
+      <div class="gm-stats">
+        <div>
+          <div class="stat-val" id="statCount">10 / 10</div>
+          <div class="stat-lbl">Prompts Selected</div>
+        </div>
+        <div>
+          <div class="stat-val" id="statTargetPot">$300</div>
+          <div class="stat-lbl">Target Pot</div>
+        </div>
+        <div>
+          <div class="stat-val" id="statAllocated">$300</div>
+          <div class="stat-lbl">Allocated Total</div>
+        </div>
+      </div>
+
+      <div id="promptList" class="prompt-list"></div>
+
+      <div class="gm-actions">
+        <button type="button" id="generateBtn" class="btn">Generate Blind URLs</button>
+        <button type="button" id="previewBtn" class="btn btn-outline">Preview Sample Card</button>
+      </div>
+
+      <div id="outputBox" class="output-box hidden">
+        <p class="output-note">
+          Assignments below are randomized and unlabeled so you remain unspoiled. Copy each link into your draw tool or send one per guest.
+        </p>
+        <div id="linksContainer"></div>
+        <button type="button" id="copyAllBtn" class="btn btn-outline" style="width:100%; margin-top:10px;">Copy All URLs to Clipboard</button>
+      </div>
+    </div>
+
+    <div id="dossierView" class="dossier-wrapper hidden">
+      <div class="card-face card-front">
+        <div class="classified-stamp">Confidential</div>
+        <div>
+          <div class="security-latch">
+            <div class="latch-icon">LOCK</div>
+            <div class="latch-sub">Biometric Seal</div>
+          </div>
+          <div class="front-title">Black Market Dossier</div>
+          <p class="front-sub">
+            Your target gift budget and procurement directive have been assigned. Do not share this screen with other operatives.
+          </p>
+        </div>
+        <div class="tap-hint">Tap Seal to Breach</div>
+      </div>
+
+      <div class="card-face card-back">
+        <div>
+          <div class="back-top">
+            <span class="agent-id" id="agentCode">FILE // ----</span>
+            <span class="tier-pill" id="tierBadge">TIER</span>
+          </div>
+
+          <div class="budget-block">
+            <div class="budget-label">Target Gift Budget</div>
+            <div class="budget-amount" id="budgetAmount">$--</div>
+            <div class="budget-note">Aim as close to this exact value as possible</div>
+          </div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-title" id="promptTitle">Prompt Title</div>
+          <div class="prompt-desc" id="promptDesc">Prompt description goes here.</div>
+        </div>
+
+        <div class="agency-seal-wrap">
+          <div class="back-footer">
+            Screenshot for field reference. Wrap in plain, opaque packaging with zero exterior tells.
+          </div>
+          <div class="agency-stamp">
+            <div class="agency-stamp-top">Verified Directive</div>
+            <div class="agency-stamp-main">B.M.R.A.</div>
+            <div class="agency-stamp-sub">Dept. Covert Gifting</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fontLink = document.createElement('link');
+    fontLink.rel = 'stylesheet';
+    fontLink.href = atob('aHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbS9jc3MyP2ZhbWlseT1DYXZlYXQ6d2dodEA2MDA7NzAwJmZhbWlseT1Db3VyaWVyK1ByaW1lOml0YWwsd2dodEAwLDQwMDswLDcwMDsxLDQwMCZmYW1pbHk9U3BlY2lhbCtFbGl0ZSZkaXNwbGF5PXN3YXA=');
+    document.head.appendChild(fontLink);
+
+    const ALL_PROMPTS = [
+      { active: true,  tier: "Tier 1: Jackpot",   price: 65, title: "Main Character Energy", desc: "\"Buy something that makes a person feel as though the camera just panned to them in slow motion while a cello played in the background. Make them look expensive, dramatic, and slightly untouchable.\"" },
+      { active: true,  tier: "Tier 1: Jackpot",   price: 65, title: "The Upgrade", desc: "A dramatically nicer, luxury version of a boring everyday object." },
+      { active: false, tier: "Tier 1: Jackpot",   price: 65, title: "Compact Luxury", desc: "It’s often said that big things come in small packages. Purchase a gift that when opened, can fit inside one adult hand." },
+      { active: true,  tier: "Tier 2: Contender", price: 30, title: "Bad Influence", desc: "Something decadent, indulgent, or slightly rebellious bought from an upscale or specialty shop." },
+      { active: true,  tier: "Tier 2: Contender", price: 30, title: "“Hol’ up, Let Him Cook”", desc: "Not a chef? No problem. Let the recipient of this gift do the work." },
+      { active: true,  tier: "Tier 2: Contender", price: 30, title: "Body Count", desc: "Something meant to be applied to, rubbed on, or worn directly on bare skin." },
+      { active: false, tier: "Tier 2: Contender", price: 30, title: "Unfinished Business", desc: "\"Some stories remain open to interpretation long after the credits roll. Leave the ending up to the poor soul who unwraps this gift. Give them something they must build, brew, solve, or wait to see bloom.\"" },
+      { active: false, tier: "Tier 2: Contender", price: 30, title: "Midnight Craving", desc: "Something meant to be eaten, brewed, poured, or consumed after 10:00 PM." },
+      { active: true,  tier: "Tier 3: Utility",   price: 20, title: "The Guilty Necessity", desc: "Something mildly unglamorous or weirdly specific that everyone secretly loves having around the house." },
+      { active: true,  tier: "Tier 3: Utility",   price: 20, title: "Lights Off", desc: "Something strictly meant to be used in the dark or behind closed doors." },
+      { active: true,  tier: "Tier 3: Utility",   price: 20, title: "Existential Dread (Comfort Edition)", desc: "Something small, oddly soothing, or darkly funny that helps you cope with being a functioning adult." },
+      { active: false, tier: "Tier 3: Utility",   price: 20, title: "Nostalgia", desc: "Something harkening back to a simpler time or short-lived fad (need not be within your lifetime)." },
+      { active: false, tier: "Tier 3: Utility",   price: 20, title: "311", desc: "Something that buzzes, vibrates, or makes a distinct noise when turned on or used." },
+      { active: true,  tier: "Tier 4: Wildcard",  price: 10, title: "A Real Head-Scratcher", desc: "\"The highest form of art is watching someone stare at an object for ten full seconds before whispering, ‘Wait… what is this for?’ Manufacture that exact silence.\"" },
+      { active: true,  tier: "Tier 4: Wildcard",  price: 10, title: "Red Flag", desc: "\"Imagine a stranger walking into your apartment, spotting this single object on the table, and quietly backing toward the exit. Purchase that exact misunderstanding.\"" },
+      { active: false, tier: "Tier 4: Wildcard",  price: 10, title: "Suspiciously Specific", desc: "\"Somewhere out there is a hyper-specific Tuesday evening problem that nobody at this party knew they had. Hand them the bizarrely precise solution.\"" },
+      { active: false, tier: "Tier 4: Wildcard",  price: 10, title: "\"Dirty\"", desc: "\"‘There is nothing quite so delightful as getting one’s hands a little dirty,’ she said, refusing to elaborate. Take that as literally or as shamelessly as you dare.\"" }
+    ];
+    const TIERS = ["Tier 1: Jackpot", "Tier 2: Contender", "Tier 3: Utility", "Tier 4: Wildcard"];
+
+    function encodeToken(idx, tierIdx, price, fileId) {
+      const raw = [idx, tierIdx, price, fileId].join('|');
+      return btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
-    .gm-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 16px;
-      background: rgba(0, 0, 0, 0.3);
-      padding: 12px;
-      border-radius: 8px;
-      border: 1px solid var(--card-border);
-      text-align: center;
+    function decodeToken(token) {
+      let b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const parts = atob(b64).split('|');
+      if (parts.length !== 4) return null;
+      const item = ALL_PROMPTS[Number(parts[0])];
+      const tier = TIERS[Number(parts[1])];
+      const price = Number(parts[2]);
+      const id = parts[3];
+      if (!item || !tier || isNaN(price)) return null;
+      return { id: id, t: tier, b: '$' + price, p: item.title, d: item.desc };
     }
 
-    .stat-val {
-      font-family: 'Special Elite', monospace;
-      font-size: 18px;
-      color: var(--gold-bright);
+    function randomFileId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let id = '';
+      for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
+      return id;
     }
 
-    .stat-lbl {
-      font-size: 10px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-top: 2px;
+    function renderGMList() {
+      const list = document.getElementById('promptList');
+      list.innerHTML = '';
+
+      ALL_PROMPTS.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'prompt-row' + (item.active ? '' : ' inactive');
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = item.active;
+        cb.addEventListener('change', () => {
+          item.active = cb.checked;
+          row.className = 'prompt-row' + (item.active ? '' : ' inactive');
+          updateStats();
+        });
+
+        const name = document.createElement('div');
+        name.className = 'row-name';
+        name.textContent = item.title;
+
+        const sel = document.createElement('select');
+        sel.className = 'row-select';
+        TIERS.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t;
+          opt.textContent = t;
+          if (t === item.tier) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', () => { item.tier = sel.value; });
+
+        const priceWrap = document.createElement('div');
+        priceWrap.className = 'price-wrap';
+        const dollar = document.createElement('span');
+        dollar.textContent = '$';
+
+        const price = document.createElement('input');
+        price.type = 'number';
+        price.inputMode = 'numeric';
+        price.pattern = '[0-9]*';
+        price.className = 'row-price';
+        price.value = item.price;
+        price.min = 1;
+        price.step = 1;
+        price.addEventListener('input', () => {
+          item.price = Math.max(0, Math.round(Number(price.value) || 0));
+          updateStats();
+        });
+
+        priceWrap.appendChild(dollar);
+        priceWrap.appendChild(price);
+
+        row.appendChild(cb);
+        row.appendChild(name);
+        row.appendChild(sel);
+        row.appendChild(priceWrap);
+        list.appendChild(row);
+      });
+
+      updateStats();
     }
 
-    .prompt-list {
-      max-height: 400px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-right: 4px;
-      margin-bottom: 16px;
+    function updateStats() {
+      const targetPlayers = Math.max(1, Math.round(Number(document.getElementById('playerCountInput').value) || 0));
+      const buyIn = Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 0));
+      const targetPot = targetPlayers * buyIn;
+
+      const activeItems = ALL_PROMPTS.filter(p => p.active);
+      const selectedCount = activeItems.length;
+      const allocatedPot = activeItems.reduce((sum, p) => sum + (Math.round(Number(p.price)) || 0), 0);
+
+      const countEl = document.getElementById('statCount');
+      countEl.textContent = selectedCount + ' / ' + targetPlayers;
+      countEl.className = 'stat-val ' + (selectedCount === targetPlayers ? 'ok' : 'warn');
+
+      document.getElementById('statTargetPot').textContent = '$' + targetPot;
+
+      const allocEl = document.getElementById('statAllocated');
+      allocEl.textContent = '$' + allocatedPot;
+      allocEl.className = 'stat-val ' + (allocatedPot === targetPot ? 'ok' : 'warn');
     }
 
-    .prompt-row {
-      display: grid;
-      grid-template-columns: 24px 1fr 145px 68px;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      padding: 9px 10px;
+    function generateBlindLinks() {
+      const activeWithIdx = ALL_PROMPTS
+        .map((item, idx) => ({ item, idx }))
+        .filter(entry => entry.item.active);
+
+      if (activeWithIdx.length === 0) return;
+
+      const shuffled = activeWithIdx.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      const baseUrl = window.location.href.split('#')[0];
+      const container = document.getElementById('linksContainer');
+      container.innerHTML = '';
+      const generatedUrls = [];
+
+      shuffled.forEach((entry, i) => {
+        const tierIdx = Math.max(0, TIERS.indexOf(entry.item.tier));
+        const price = Math.round(Number(entry.item.price) || 0);
+        const token = encodeToken(entry.idx, tierIdx, price, randomFileId());
+        const fullUrl = baseUrl + '#' + token;
+        generatedUrls.push(fullUrl);
+
+        const row = document.createElement('div');
+        row.className = 'link-item';
+
+        const label = document.createElement('span');
+        label.className = 'link-text';
+        label.textContent = 'Operative #' + (i + 1) + ' — ' + fullUrl;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', () => {
+          navigator.clipboard.writeText(fullUrl);
+          btn.textContent = 'Copied';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = 'Copy';
+            btn.classList.remove('copied');
+          }, 1800);
+        });
+
+        row.appendChild(label);
+        row.appendChild(btn);
+        container.appendChild(row);
+      });
+
+      document.getElementById('outputBox').classList.remove('hidden');
+
+      const copyAllBtn = document.getElementById('copyAllBtn');
+      copyAllBtn.onclick = () => {
+        navigator.clipboard.writeText(generatedUrls.join('\n'));
+        copyAllBtn.textContent = 'All ' + generatedUrls.length + ' URLs Copied!';
+        setTimeout(() => {
+          copyAllBtn.textContent = 'Copy All URLs to Clipboard';
+        }, 2000);
+      };
     }
 
-    .prompt-row.inactive {
-      opacity: 0.45;
-}
-.prompt-row input[type="checkbox"] {
-width: 17px;
-height: 17px;
-accent-color: var(--gold);
-cursor: pointer;
-}
-.row-name {
-font-size: 12.5px;
-font-weight: 700;
-color: var(--text);
-line-height: 1.25;
-}
-.row-select, .row-price {
-background: #0b0c0f;
-color: var(--text);
-border: 1px solid var(--card-border);
-border-radius: 6px;
-padding: 6px 6px;
-font-family: 'Courier Prime', monospace;
-font-size: 11.5px;
-width: 100%;
-}
-.row-price {
-text-align: right;
-color: var(--gold-bright);
-font-weight: bold;
-}
-.gm-actions {
-display: flex;
-gap: 10px;
-flex-wrap: wrap;
-}
-.btn {
-flex: 1;
-min-width: 160px;
-padding: 13px 16px;
-background: var(--gold);
-color: #0c0d10;
-font-family: 'Special Elite', monospace;
-font-weight: 700;
-font-size: 13px;
-letter-spacing: 1px;
-text-transform: uppercase;
-border: none;
-border-radius: 8px;
-cursor: pointer;
-text-align: center;
-}
-.btn-outline {
-background: transparent;
-color: var(--gold);
-border: 1px solid var(--gold);
-}
-/* Generated Blind Output */
-.output-box {
-margin-top: 18px;
-border-top: 1px dashed var(--card-border);
-padding-top: 16px;
-}
-.output-note {
-font-size: 12px;
-color: var(--muted);
-margin-bottom: 12px;
-line-height: 1.45;
-}
-.link-item {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 8px;
-background: #0b0c0f;
-border: 1px solid var(--card-border);
-padding: 8px 10px;
-border-radius: 6px;
-margin-bottom: 6px;
-}
-.link-text {
-font-size: 11px;
-color: var(--muted);
-overflow: hidden;
-text-overflow: ellipsis;
-white-space: nowrap;
-flex: 1;
-}
-.copy-btn {
-background: var(--gold-dim);
-color: var(--gold-bright);
-border: 1px solid rgba(212, 175, 55, 0.4);
-border-radius: 5px;
-padding: 5px 10px;
-font-family: 'Special Elite', monospace;
-font-size: 11px;
-cursor: pointer;
-flex-shrink: 0;
-}
-.copy-btn.copied {
-background: #1f4d2e;
-color: #8ce99a;
-border-color: #37b24d;
-}
-.hidden { display: none !important; }
-@media (max-width: 480px) {
-.prompt-row {
-grid-template-columns: 22px 1fr;
-}
-.row-select, .row-price {
-grid-column: 2;
-}
-}
+    function openPreviewCard() {
+      renderCard({
+        id: 'TEST',
+        t: 'Tier 1: Jackpot',
+        b: '$65',
+        p: 'Sample Operative Directive',
+        d: 'This safe preview lets you check spacing, typography, and the seal animation without revealing any live player links.'
+      });
+    }
 
+    function renderCard(data) {
+      document.getElementById('mainContainer').classList.remove('wide');
+      document.getElementById('gmView').classList.add('hidden');
+      document.getElementById('dossierView').classList.remove('hidden');
+      document.getElementById('dossierView').classList.remove('revealed');
 
-White Elephant // Black Market Edition
-GM Dossier Terminal
-Select active prompts, tiers & exact target budgets.
-GM Blind Mode
-10
-Active Players
+      document.getElementById('agentCode').textContent = 'FILE // ' + (data.id || 'XXXX');
+      document.getElementById('tierBadge').textContent = data.t;
+      document.getElementById('budgetAmount').textContent = data.b;
+      document.getElementById('promptTitle').textContent = data.p;
+      document.getElementById('promptDesc').textContent = data.d;
+    }
 
+    function route() {
+      const rawHash = window.location.hash.replace('#', '').trim();
+      const container = document.getElementById('mainContainer');
+      const gmView = document.getElementById('gmView');
+      const dossierView = document.getElementById('dossierView');
 
-$300
-Total Prize Pot
+      if (!rawHash) {
+        container.classList.add('wide');
+        gmView.classList.remove('hidden');
+        dossierView.classList.add('hidden');
+        renderGMList();
+        return;
+      }
 
+      try {
+        const data = decodeToken(rawHash);
+        if (data) {
+          renderCard(data);
+          return;
+        }
+      } catch (e) {}
 
-$30.00
-Est. Buy-In / Guest
+      container.classList.add('wide');
+      gmView.classList.remove('hidden');
+      dossierView.classList.add('hidden');
+      renderGMList();
+    }
 
-Generate Blind URLs
-Preview Sample Card
-Assignments below are randomized and unlabeled so you remain unspoiled. Copy each link into your draw tool or send one per guest.
-Copy All URLs to Clipboard
+    document.getElementById('playerCountInput').addEventListener('input', updateStats);
+    document.getElementById('buyInInput').addEventListener('input', updateStats);
+    document.getElementById('generateBtn').addEventListener('click', generateBlindLinks);
+    document.getElementById('previewBtn').addEventListener('click', openPreviewCard);
+    document.getElementById('dossierView').addEventListener('click', () => {
+      document.getElementById('dossierView').classList.toggle('revealed');
+    });
 
-Confidential
-
-
-LOCK
-Biometric Seal
-
-Black Market Dossier
-Your target gift budget and procurement directive have been assigned. Do not share this screen with other operatives.
-Tap Seal to Breach
-FILE // ----
-TIER
-Target Gift Budget
-$--
-Aim as close to this exact value as possible
-
-Prompt Title
-Prompt description goes here.
-Screenshot for field reference. Wrap in plain, opaque packaging with zero exterior tells.
-
-
-Verified Directive
-B.M.R.A.
-Dept. Covert Gifting
-
-
-
-
-const fontLink = document.createElement('link');
-fontLink.rel = 'stylesheet';
-fontLink.href = atob('aHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbS9jc3MyP2ZhbWlseT1DYXZlYXQ6d2dodEA2MDA7NzAwJmZhbWlseT1Db3VyaWVyK1ByaW1lOml0YWwsd2dodEAwLDQwMDswLDcwMDsxLDQwMCZmYW1pbHk9U3BlY2lhbCtFbGl0ZSZkaXNwbGF5PXN3YXA=');
-document.head.appendChild(fontLink);
-const ALL_PROMPTS = [
-{ active: true,  tier: "Tier 1: Jackpot",   price: 65, title: "Main Character Energy", desc: ""Buy something that makes a person feel as though the camera just panned to them in slow motion while a cello played in the background. Make them look expensive, dramatic, and slightly untouchable."" },
-{ active: true,  tier: "Tier 1: Jackpot",   price: 65, title: "The Upgrade", desc: "A dramatically nicer, luxury version of a boring everyday object." },
-{ active: false, tier: "Tier 1: Jackpot",   price: 65, title: "Compact Luxury", desc: "It’s often said that big things come in small packages. Purchase a gift that when opened, can fit inside one adult hand." },
-{ active: true,  tier: "Tier 2: Contender", price: 30, title: "Bad Influence", desc: "Something decadent, indulgent, or slightly rebellious bought from an upscale or specialty shop." },
-{ active: true,  tier: "Tier 2: Contender", price: 30, title: "“Hol’ up, Let Him Cook”", desc: "Not a chef? No problem. Let the recipient of this gift do the work." },
-{ active: true,  tier: "Tier 2: Contender", price: 30, title: "Body Count", desc: "Something meant to be applied to, rubbed on, or worn directly on bare skin." },
-{ active: false, tier: "Tier 2: Contender", price: 30, title: "Unfinished Business", desc: ""Some stories remain open to interpretation long after the credits roll. Leave the ending up to the poor soul who unwraps this gift. Give them something they must build, brew, solve, or wait to see bloom."" },
-{ active: false, tier: "Tier 2: Contender", price: 30, title: "Midnight Craving", desc: "Something meant to be eaten, brewed, poured, or consumed after 10:00 PM." },
-{ active: true,  tier: "Tier 3: Utility",   price: 20, title: "The Guilty Necessity", desc: "Something mildly unglamorous or weirdly specific that everyone secretly loves having around the house." },
-{ active: true,  tier: "Tier 3: Utility",   price: 20, title: "Lights Off", desc: "Something strictly meant to be used in the dark or behind closed doors." },
-{ active: true,  tier: "Tier 3: Utility",   price: 20, title: "Existential Dread (Comfort Edition)", desc: "Something small, oddly soothing, or darkly funny that helps you cope with being a functioning adult." },
-{ active: false, tier: "Tier 3: Utility",   price: 20, title: "Nostalgia", desc: "Something harkening back to a simpler time or short-lived fad (need not be within your lifetime)." },
-{ active: false, tier: "Tier 3: Utility",   price: 20, title: "311", desc: "Something that buzzes, vibrates, or makes a distinct noise when turned on or used." },
-{ active: true,  tier: "Tier 4: Wildcard",  price: 10, title: "A Real Head-Scratcher", desc: ""The highest form of art is watching someone stare at an object for ten full seconds before whispering, ‘Wait… what is this for?’ Manufacture that exact silence."" },
-{ active: true,  tier: "Tier 4: Wildcard",  price: 10, title: "Red Flag", desc: ""Imagine a stranger walking into your apartment, spotting this single object on the table, and quietly backing toward the exit. Purchase that exact misunderstanding."" },
-{ active: false, tier: "Tier 4: Wildcard",  price: 10, title: "Suspiciously Specific", desc: ""Somewhere out there is a hyper-specific Tuesday evening problem that nobody at this party knew they had. Hand them the bizarrely precise solution."" },
-{ active: false, tier: "Tier 4: Wildcard",  price: 10, title: ""Dirty"", desc: ""‘There is nothing quite so delightful as getting one’s hands a little dirty,’ she said, refusing to elaborate. Take that as literally or as shamelessly as you dare."" }
-];
-const TIERS = ["Tier 1: Jackpot", "Tier 2: Contender", "Tier 3: Utility", "Tier 4: Wildcard"];
-function encodeUTF8Base64(str) {
-const bytes = new TextEncoder().encode(str);
-let bin = '';
-bytes.forEach(b => bin += String.fromCharCode(b));
-return btoa(bin).replace(/+/g, '-').replace(///g, '_').replace(/=+$/, '');
-}
-function decodeUTF8Base64(b64url) {
-let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
-while (b64.length % 4) b64 += '=';
-const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-return new TextDecoder().decode(bytes);
-}
-function randomFileId() {
-const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-let id = '';
-for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
-return id;
-}
-function renderGMList() {
-const list = document.getElementById('promptList');
-list.innerHTML = '';
-ALL_PROMPTS.forEach((item, idx) => {
-const row = document.createElement('div');
-row.className = 'prompt-row' + (item.active ? '' : ' inactive');
-const cb = document.createElement('input');
-cb.type = 'checkbox';
-cb.checked = item.active;
-cb.addEventListener('change', () => {
-item.active = cb.checked;
-row.className = 'prompt-row' + (item.active ? '' : ' inactive');
-updateStats();
-});
-const name = document.createElement('div');
-name.className = 'row-name';
-name.textContent = item.title;
-const sel = document.createElement('select');
-sel.className = 'row-select';
-TIERS.forEach(t => {
-const opt = document.createElement('option');
-opt.value = t;
-opt.textContent = t;
-if (t === item.tier) opt.selected = true;
-sel.appendChild(opt);
-});
-sel.addEventListener('change', () => { item.tier = sel.value; });
-const price = document.createElement('input');
-price.type = 'number';
-price.className = 'row-price';
-price.value = item.price;
-price.min = 1;
-price.addEventListener('input', () => {
-item.price = Math.max(0, Number(price.value) || 0);
-updateStats();
-});
-row.appendChild(cb);
-row.appendChild(name);
-row.appendChild(sel);
-row.appendChild(price);
-list.appendChild(row);
-});
-updateStats();
-}
-function updateStats() {
-const activeItems = ALL_PROMPTS.filter(p => p.active);
-const count = activeItems.length;
-const pot = activeItems.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
-const buyIn = count > 0 ? (pot / count).toFixed(2) : '0.00';
-document.getElementById('statCount').textContent = count;
-document.getElementById('statPot').textContent = '$' + pot;
-document.getElementById('statBuyIn').textContent = '$' + buyIn;
-}
-function generateBlindLinks() {
-const activeItems = ALL_PROMPTS.filter(p => p.active);
-if (activeItems.length === 0) return;
-// Fisher-Yates shuffle so order is completely randomized
-const shuffled = activeItems.slice();
-for (let i = shuffled.length - 1; i > 0; i--) {
-const j = Math.floor(Math.random() * (i + 1));
-[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-}
-const baseUrl = window.location.href.split('#')[0];
-const container = document.getElementById('linksContainer');
-container.innerHTML = '';
-const generatedUrls = [];
-shuffled.forEach((item, idx) => {
-const payload = {
-id: randomFileId(),
-t: item.tier,
-b: '$' + item.price,
-p: item.title,
-d: item.desc
-};
-const token = encodeUTF8Base64(JSON.stringify(payload));
-const fullUrl = baseUrl + '#' + token;
-generatedUrls.push(fullUrl);
-const row = document.createElement('div');
-row.className = 'link-item';
-const label = document.createElement('span');
-label.className = 'link-text';
-label.textContent = 'Operative #' + (idx + 1) + ' — ' + fullUrl;
-const btn = document.createElement('button');
-btn.type = 'button';
-btn.className = 'copy-btn';
-btn.textContent = 'Copy';
-btn.addEventListener('click', () => {
-navigator.clipboard.writeText(fullUrl);
-btn.textContent = 'Copied';
-btn.classList.add('copied');
-setTimeout(() => {
-btn.textContent = 'Copy';
-btn.classList.remove('copied');
-}, 1800);
-});
-row.appendChild(label);
-row.appendChild(btn);
-container.appendChild(row);
-});
-document.getElementById('outputBox').classList.remove('hidden');
-const copyAllBtn = document.getElementById('copyAllBtn');
-copyAllBtn.onclick = () => {
-navigator.clipboard.writeText(generatedUrls.join('\n'));
-copyAllBtn.textContent = 'All ' + generatedUrls.length + ' URLs Copied!';
-setTimeout(() => {
-copyAllBtn.textContent = 'Copy All URLs to Clipboard';
-}, 2000);
-};
-}
-function openPreviewCard() {
-const sample = {
-id: 'TEST',
-t: 'Tier 1: Jackpot',
-b: '$65',
-p: 'Sample Operative Directive',
-d: 'This safe preview lets you check spacing, typography, and the seal animation without revealing any live player links.'
-};
-renderCard(sample);
-}
-function renderCard(data) {
-document.getElementById('mainContainer').classList.remove('wide');
-document.getElementById('gmView').classList.add('hidden');
-document.getElementById('dossierView').classList.remove('hidden');
-document.getElementById('dossierView').classList.remove('revealed');
-document.getElementById('agentCode').textContent = 'FILE // ' + (data.id || 'XXXX');
-document.getElementById('tierBadge').textContent = data.t;
-document.getElementById('budgetAmount').textContent = data.b;
-document.getElementById('promptTitle').textContent = data.p;
-document.getElementById('promptDesc').textContent = data.d;
-}
-function route() {
-const rawHash = window.location.hash.replace('#', '').trim();
-const container = document.getElementById('mainContainer');
-const gmView = document.getElementById('gmView');
-const dossierView = document.getElementById('dossierView');
-if (!rawHash) {
-container.classList.add('wide');
-gmView.classList.remove('hidden');
-dossierView.classList.add('hidden');
-renderGMList();
-return;
-}
-try {
-const data = JSON.parse(decodeUTF8Base64(rawHash));
-if (data && data.p && data.b) {
-renderCard(data);
-return;
-}
-} catch (e) {}
-// Fallback to GM View if hash is invalid
-container.classList.add('wide');
-gmView.classList.remove('hidden');
-dossierView.classList.add('hidden');
-renderGMList();
-}
-document.getElementById('generateBtn').addEventListener('click', generateBlindLinks);
-document.getElementById('previewBtn').addEventListener('click', openPreviewCard);
-document.getElementById('dossierView').addEventListener('click', () => {
-document.getElementById('dossierView').classList.toggle('revealed');
-});
-window.addEventListener('hashchange', route);
-window.addEventListener('DOMContentLoaded', route);
+    window.addEventListener('hashchange', route);
+    window.addEventListener('DOMContentLoaded', route);
+  </script>
+</body>
+</html>
