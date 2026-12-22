@@ -36,7 +36,7 @@
     }
 
     .container { width: 100%; max-width: 430px; perspective: 1200px; }
-    .container.wide { max-width: 740px; }
+    .container.wide { max-width: 1120px; }
 
     .header-tag {
       text-align: center;
@@ -248,15 +248,29 @@
     .mini-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
     .mini-btn.danger:hover { border-color: var(--crimson); color: #ff8787; }
 
-    .prompt-list { max-height: 410px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin-bottom: 14px; }
+    .prompt-list { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin-bottom: 14px; }
     .prompt-card-editor { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; }
     .prompt-card-editor.inactive { opacity: 0.45; }
 
-    .editor-top { display: grid; grid-template-columns: 22px 1fr 145px 72px auto; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .editor-top { display: grid; grid-template-columns: 22px 1fr 165px 80px auto; align-items: center; gap: 8px; margin-bottom: 8px; }
     .editor-top input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--gold); cursor: pointer; }
-    .edit-title, .edit-desc, .row-select, .price-wrap { background: #0b0c0f; color: var(--text); border: 1px solid var(--card-border); border-radius: 6px; padding: 6px 8px; font-family: 'Courier Prime', monospace; font-size: 12px; width: 100%; }
+    .edit-title, .edit-desc, .row-select, .price-wrap { background: #0b0c0f; color: var(--text); border: 1px solid var(--card-border); border-radius: 6px; padding: 6px 8px; font-family: 'Courier Prime', monospace; font-size: 13px; width: 100%; }
     .edit-title { font-weight: 700; color: #ffffff; }
-    .edit-desc { resize: vertical; min-height: 46px; font-size: 11.5px; color: #cfd4de; line-height: 1.4; }
+    .edit-desc { resize: vertical; min-height: 48px; font-size: 12.5px; color: #cfd4de; line-height: 1.45; }
+
+    /* Locked state styling */
+    .prompt-card-editor.locked .edit-title,
+    .prompt-card-editor.locked .edit-desc,
+    .prompt-card-editor.locked .row-select,
+    .prompt-card-editor.locked .price-wrap {
+      background: transparent;
+      border-color: transparent;
+      pointer-events: none;
+      resize: none;
+    }
+    .prompt-card-editor.locked .row-select { appearance: none; -webkit-appearance: none; color: var(--muted); }
+    .mini-btn.confirm { border-color: var(--green); color: var(--green); background: rgba(64, 192, 87, 0.12); }
+
     .price-wrap { display: flex; align-items: center; padding: 0 6px; }
     .price-wrap span { color: var(--muted); font-size: 12px; margin-right: 2px; }
     .row-price { background: transparent; border: none; color: var(--gold-bright); font-family: 'Courier Prime', monospace; font-size: 13px; font-weight: bold; text-align: right; width: 100%; padding: 6px 0; outline: none; }
@@ -294,7 +308,6 @@
           <h2 class="front-title" style="margin-bottom:4px;">GM Dossier Terminal</h2>
           <p class="front-sub" style="font-size:12px;">Customize prompts, add new cards, set budgets & generate blind links.</p>
         </div>
-        <div class="classified-stamp" style="font-size:11px; padding:4px 10px;">GM Blind Mode</div>
       </div>
 
       <div class="gm-controls">
@@ -489,9 +502,10 @@
       const list = document.getElementById('promptList');
       list.innerHTML = '';
 
-      state.prompts.forEach((item, idx) => {
+            state.prompts.forEach((item, idx) => {
+        const isEditing = !!item.isEditing;
         const card = document.createElement('div');
-        card.className = 'prompt-card-editor' + (item.active ? '' : ' inactive');
+        card.className = 'prompt-card-editor' + (item.active ? '' : ' inactive') + (isEditing ? '' : ' locked');
 
         const top = document.createElement('div');
         top.className = 'editor-top';
@@ -501,7 +515,7 @@
         cb.checked = item.active;
         cb.addEventListener('change', () => {
           item.active = cb.checked;
-          card.className = 'prompt-card-editor' + (item.active ? '' : ' inactive');
+          card.className = 'prompt-card-editor' + (item.active ? '' : ' inactive') + (item.isEditing ? '' : ' locked');
           updateStats();
           saveState(false);
         });
@@ -511,13 +525,14 @@
         titleInput.className = 'edit-title';
         titleInput.value = item.title;
         titleInput.placeholder = 'Card Title';
+        titleInput.disabled = !isEditing;
         titleInput.addEventListener('input', () => {
           item.title = titleInput.value;
-          saveState(false);
         });
 
         const sel = document.createElement('select');
         sel.className = 'row-select';
+        sel.disabled = !isEditing;
         TIERS.forEach(t => {
           const opt = document.createElement('option');
           opt.value = t;
@@ -527,7 +542,6 @@
         });
         sel.addEventListener('change', () => {
           item.tier = sel.value;
-          saveState(false);
         });
 
         const priceWrap = document.createElement('div');
@@ -541,10 +555,10 @@
         price.value = item.price;
         price.min = 1;
         price.step = 1;
+        price.disabled = !isEditing;
         price.addEventListener('input', () => {
           item.price = Math.max(0, Math.round(Number(price.value) || 0));
           updateStats();
-          saveState(false);
         });
         priceWrap.appendChild(dollar);
         priceWrap.appendChild(price);
@@ -553,6 +567,21 @@
         actionsWrap.className = 'row-actions';
         actionsWrap.style.display = 'flex';
         actionsWrap.style.gap = '4px';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = isEditing ? 'mini-btn confirm' : 'mini-btn';
+        editBtn.textContent = isEditing ? 'Confirm' : 'Edit';
+        editBtn.addEventListener('click', () => {
+          if (item.isEditing) {
+            item.isEditing = false;
+            saveState(false);
+          } else {
+            item.isEditing = true;
+          }
+          renderGMList();
+        });
+        actionsWrap.appendChild(editBtn);
 
         const prevBtn = document.createElement('button');
         prevBtn.type = 'button';
@@ -592,9 +621,9 @@
         descInput.className = 'edit-desc';
         descInput.value = item.desc;
         descInput.placeholder = 'Enter operative gift prompt...';
+        descInput.disabled = !isEditing;
         descInput.addEventListener('input', () => {
           item.desc = descInput.value;
-          saveState(false);
         });
 
         card.appendChild(top);
@@ -735,6 +764,7 @@
       state.prompts.unshift({
         active: true,
         custom: true,
+        isEditing: true,
         tier: 'Tier: Contender',
         price: 30,
         title: 'Custom Directive',
