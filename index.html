@@ -484,6 +484,45 @@
       .gm-workspace { grid-template-columns: 1fr; }
       .prompt-list { max-height: 300px; }
     }
+
+    @media (max-width: 560px) {
+      body { padding: 12px 10px; }
+      .gm-panel { padding: 16px 12px; }
+
+      /* Stack top bar title and Save/Reset cleanly */
+      .gm-top-bar { flex-direction: column; align-items: stretch; }
+      .gm-top-bar > div:last-child { align-items: flex-start !important; margin-top: 4px; }
+
+      /* Stack Target Players & Buy-In vertically so large labels never clip */
+      .gm-controls { grid-template-columns: 1fr; gap: 8px; }
+      .control-box { padding: 10px 12px; }
+      .control-box label { font-size: 13px; }
+      .control-input { font-size: 18px; width: 76px; }
+
+      /* Compact the 3-column stats bar to fit narrow screens */
+      .gm-stats { gap: 6px; padding: 12px 6px; }
+      .stat-val { font-size: 19px; }
+      .stat-lbl { font-size: 10.5px; letter-spacing: 0.6px; }
+
+      /* Stack the list header so filter/sort buttons get full width */
+      .gm-pane-header { flex-direction: column; align-items: stretch; gap: 6px; }
+      .gm-pane-header > div { justify-content: flex-start !important; }
+
+      /* Allow the preview toolbar (Theme dropdown + Edit Card) to wrap cleanly */
+      .gm-preview-toolbar { flex-wrap: wrap; gap: 8px; }
+      .theme-select { max-width: 195px; }
+
+      /* Prevent long prompts from overflowing the bottom of the card on narrow phones */
+      .gm-inline-wrapper { min-height: 560px; }
+      .dossier-wrapper { min-height: 575px; }
+      .card-face { padding: 20px 16px; }
+      .prompt-title { font-size: 27px; }
+      .prompt-desc { font-size: 19px; }
+
+      /* Make Generate / Open All buttons stack cleanly on narrow screens */
+      .gm-actions { flex-direction: column; }
+      .btn { width: 100%; min-width: 0; }
+    }
   </style>
 </head>
 <body>
