@@ -280,6 +280,8 @@
     .gm-preview-subbar { display: flex; justify-content: flex-end; align-items: center; }
     .gm-preview-label { font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); }
     .mini-btn.confirm { border-color: var(--green); color: var(--green); background: rgba(64, 192, 87, 0.12); }
+    .mini-btn.sort-active { border-color: var(--gold); color: var(--gold-bright); background: rgba(212, 175, 55, 0.14); }
+
 
       .gm-inline-wrapper {
       position: relative;
@@ -411,8 +413,14 @@
         <div class="gm-list-pane">
           <div class="gm-pane-header">
             <span id="saveStatus" style="font-size:11px; color:var(--muted);">Auto-saved locally</span>
-            <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+              <button type="button" id="sortTierBtn" class="mini-btn">⇅ Tier</button>
+              <button type="button" id="sortTitleBtn" class="mini-btn">⇅ Title</button>
+              <button type="button" id="sortPriceBtn" class="mini-btn">⇅ Price</button>
+              <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
+            </div>
           </div>
+
           <div id="promptList" class="prompt-list"></div>
         </div>
 
@@ -543,9 +551,12 @@
       { active: false, tier: "Tier: Wildcard",  price: 10, title: "\"Dirty\"", desc: "\"‘There is nothing quite so delightful as getting one’s hands a little dirty,’ she said, refusing to elaborate. Take that as literally or as shamelessly as you dare.\"" }
     ];
     const TIERS = ["Tier: Jackpot", "Tier: Contender", "Tier: Utility", "Tier: Wildcard"];
+    const TIER_RANK = { "Tier: Jackpot": 1, "Tier: Contender": 2, "Tier: Utility": 3, "Tier: Wildcard": 4 };
     let state = loadState();
     let selectedIdx = 0;
     let isEditingSelected = false;
+    let sortField = null;
+    let sortDir = 'asc';
 
 
     function loadState() {
@@ -603,7 +614,69 @@
       else el.classList.add('tier-wildcard');
     }
 
-       function renderGMList() {
+    function sortPrompts(field) {
+      if (sortField === field) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortField = field;
+        sortDir = 'asc';
+      }
+
+      const selectedItem = state.prompts[selectedIdx];
+      const mult = sortDir === 'asc' ? 1 : -1;
+
+      state.prompts.sort((a, b) => {
+        const titleA = (a.title || '').replace(/^["“'‘]+/, '').toLowerCase();
+        const titleB = (b.title || '').replace(/^["“'‘]+/, '').toLowerCase();
+
+        if (field === 'title') {
+          return titleA.localeCompare(titleB) * mult;
+        }
+        if (field === 'tier') {
+          const rankA = TIER_RANK[a.tier] || 99;
+          const rankB = TIER_RANK[b.tier] || 99;
+          if (rankA !== rankB) return (rankA - rankB) * mult;
+          return titleA.localeCompare(titleB);
+        }
+        if (field === 'price') {
+          const priceA = Number(a.price) || 0;
+          const priceB = Number(b.price) || 0;
+          if (priceA !== priceB) return (priceA - priceB) * mult;
+          return titleA.localeCompare(titleB);
+        }
+        return 0;
+      });
+
+      if (selectedItem) {
+        const newIdx = state.prompts.indexOf(selectedItem);
+        if (newIdx !== -1) selectedIdx = newIdx;
+      }
+
+      updateSortButtons();
+      renderGMList();
+      saveState(false);
+    }
+
+    function updateSortButtons() {
+      const map = [
+        { id: 'sortTierBtn', field: 'tier', label: 'Tier' },
+        { id: 'sortTitleBtn', field: 'title', label: 'Title' },
+        { id: 'sortPriceBtn', field: 'price', label: 'Price' }
+      ];
+      map.forEach(btnInfo => {
+        const btn = document.getElementById(btnInfo.id);
+        if (!btn) return;
+        if (sortField === btnInfo.field) {
+          btn.classList.add('sort-active');
+          btn.textContent = (sortDir === 'asc' ? '▲ ' : '▼ ') + btnInfo.label;
+        } else {
+          btn.classList.remove('sort-active');
+          btn.textContent = '⇅ ' + btnInfo.label;
+        }
+      });
+    }
+      
+    function renderGMList() {
       document.getElementById('playerCountInput').value = state.players;
       document.getElementById('buyInInput').value = state.buyIn;
 
@@ -941,6 +1014,11 @@
         saveState(false);
       }
     });
+
+    document.getElementById('sortTierBtn').addEventListener('click', () => sortPrompts('tier'));
+    document.getElementById('sortTitleBtn').addEventListener('click', () => sortPrompts('title'));
+    document.getElementById('sortPriceBtn').addEventListener('click', () => sortPrompts('price'));
+    
     document.getElementById('addCardBtn').addEventListener('click', () => {
       state.prompts.unshift({
         active: true,
@@ -961,6 +1039,9 @@
       state = { players: 10, buyIn: 30, prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
       selectedIdx = 0;
       isEditingSelected = false;
+      sortField = null;
+      sortDir = 'asc';
+      updateSortButtons();
       renderGMList();
     });
     document.getElementById('generateBtn').addEventListener('click', generateBlindLinks);
