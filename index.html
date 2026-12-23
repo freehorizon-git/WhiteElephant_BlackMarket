@@ -278,12 +278,17 @@
     .gm-preview-label { font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); }
     .mini-btn.confirm { border-color: var(--green); color: var(--green); background: rgba(64, 192, 87, 0.12); }
 
-    .gm-inline-card {
+      .gm-inline-wrapper {
       position: relative;
-      transform: none;
-      min-height: 520px;
-      border-color: var(--gold);
+      width: 100%;
+      min-height: 530px;
+      cursor: pointer;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
     }
+    .gm-inline-wrapper.revealed { transform: rotateY(180deg); }
+    .gm-inline-wrapper.editing { cursor: default; }
+
 
     /* Inline edit controls inside the preview card */
     .inline-select {
@@ -411,17 +416,36 @@
       <div class="gm-workspace">
         <div id="promptList" class="prompt-list"></div>
 
-        <div class="gm-preview-pane">
+               <div class="gm-preview-pane">
           <div class="gm-preview-toolbar">
             <span class="gm-preview-label">Live Dossier Preview</span>
             <div style="display:flex; gap:6px;">
+              <button type="button" id="gmFlipCardBtn" class="mini-btn">Flip Card</button>
               <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit</button>
               <button type="button" id="gmDeleteCardBtn" class="mini-btn danger hidden">Delete</button>
             </div>
           </div>
 
-          <div id="gmPreviewCard" class="card-face card-back gm-inline-card"></div>
+          <div id="gmPreviewWrapper" class="gm-inline-wrapper revealed">
+            <div class="card-face card-front">
+              <div class="classified-stamp">Confidential</div>
+              <div>
+                <div class="security-latch">
+                  <div class="latch-icon">LOCK</div>
+                  <div class="latch-sub">Biometric Seal</div>
+                </div>
+                <div class="front-title">Black Market Dossier</div>
+                <p class="front-sub">
+                  Your target gift budget and procurement directive have been assigned. Do not share this screen with other operatives.
+                </p>
+              </div>
+              <div class="tap-hint">Tap Seal to Breach</div>
+            </div>
+
+            <div id="gmPreviewCard" class="card-face card-back"></div>
+          </div>
         </div>
+
       </div>
 
       <div class="gm-actions">
@@ -632,20 +656,27 @@
       updateStats();
     }
 
-    function renderInlinePreview() {
+       function renderInlinePreview() {
+      const wrapperEl = document.getElementById('gmPreviewWrapper');
       const cardEl = document.getElementById('gmPreviewCard');
+      const flipBtn = document.getElementById('gmFlipCardBtn');
       const editBtn = document.getElementById('gmEditToggleBtn');
       const delBtn = document.getElementById('gmDeleteCardBtn');
       const item = state.prompts[selectedIdx];
 
       if (!item) {
         cardEl.innerHTML = '';
+        flipBtn.classList.add('hidden');
         editBtn.classList.add('hidden');
         delBtn.classList.add('hidden');
         return;
       }
 
+      flipBtn.classList.remove('hidden');
       editBtn.classList.remove('hidden');
+      wrapperEl.classList.toggle('editing', isEditingSelected);
+      if (isEditingSelected) wrapperEl.classList.add('revealed');
+
       editBtn.textContent = isEditingSelected ? 'Confirm' : 'Edit';
       editBtn.className = isEditingSelected ? 'mini-btn confirm' : 'mini-btn';
 
@@ -878,15 +909,25 @@
 
     document.getElementById('playerCountInput').addEventListener('input', () => { updateStats(); saveState(false); });
     document.getElementById('buyInInput').addEventListener('input', () => { updateStats(); saveState(false); });
-        document.getElementById('gmEditToggleBtn').addEventListener('click', () => {
+    document.getElementById('gmFlipCardBtn').addEventListener('click', () => {
+      if (isEditingSelected) return;
+      document.getElementById('gmPreviewWrapper').classList.toggle('revealed');
+    });
+    document.getElementById('gmPreviewWrapper').addEventListener('click', () => {
+      if (isEditingSelected) return;
+      document.getElementById('gmPreviewWrapper').classList.toggle('revealed');
+    });
+    document.getElementById('gmEditToggleBtn').addEventListener('click', () => {
       if (isEditingSelected) {
         isEditingSelected = false;
         saveState(false);
       } else {
         isEditingSelected = true;
+        document.getElementById('gmPreviewWrapper').classList.add('revealed');
       }
       renderGMList();
     });
+
     document.getElementById('gmDeleteCardBtn').addEventListener('click', () => {
       if (state.prompts[selectedIdx] && state.prompts[selectedIdx].custom) {
         state.prompts.splice(selectedIdx, 1);
