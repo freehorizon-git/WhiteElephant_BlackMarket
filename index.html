@@ -539,6 +539,72 @@
       border-color: #2fb371;
     }
 
+    .reimburse-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+    .reimburse-amount-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .reimburse-masked-pill {
+      font-family: 'Special Elite', monospace;
+      font-size: 11.5px;
+      color: var(--gold);
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px dashed var(--gold-dim);
+      border-radius: 4px;
+      padding: 2px 8px;
+      letter-spacing: 1px;
+    }
+    .reimburse-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--gold-dim);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+    .reimburse-input-wrap span {
+      color: var(--gold-bright);
+      font-size: 12px;
+      margin-right: 2px;
+    }
+    .reimburse-amount-input {
+      width: 52px;
+      background: transparent;
+      border: none;
+      color: var(--gold-bright);
+      font-family: 'Courier Prime', monospace;
+      font-weight: 700;
+      font-size: 12.5px;
+      text-align: right;
+      outline: none;
+    }
+    .reimburse-toggle-btn {
+      background: rgba(212, 175, 55, 0.08);
+      color: var(--gold);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 4px;
+      padding: 4px 9px;
+      font-family: 'Special Elite', monospace;
+      font-size: 10.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .reimburse-toggle-btn.is-reimbursed {
+      background: rgba(64, 192, 87, 0.16);
+      color: #69db7c;
+      border-color: #2fb371;
+    }
+
 
     /* Right-hand inline preview pane */
     .gm-preview-pane { display: flex; flex-direction: column; gap: 8px; perspective: 1200px; }
@@ -1024,6 +1090,7 @@
     let state = loadState();
     let selectedIdx = 0;
     let selectedGameIdx = 0;
+    let payoutsRevealed = false;
     let isEditingSelected = false;
     let sortField = null;
     let sortDir = 'asc';
@@ -1800,6 +1867,7 @@
 
         row.addEventListener('click', () => {
           selectedGameIdx = idx;
+          payoutsRevealed = false;
           renderLaunchpad();
         });
 
@@ -1833,10 +1901,11 @@
       const baseUrl = window.location.href.split('#')[0];
 
       game.generatedUrls = shuffled.map(item => {
+        const giftBudget = Math.round(Number(item.price)) || 0;
         const payload = {
           id: randomFileId(),
           t: item.tier,
-          b: '$' + (Math.round(Number(item.price)) || 0),
+          b: '$' + giftBudget,
           p: item.title,
           d: item.desc,
           th: game.theme || 'obsidian',
@@ -1849,7 +1918,9 @@
           fullUrl: baseUrl + '#' + hashStr,
           shortHash: '#' + hashStr.slice(0, 10) + '…' + hashStr.slice(-6),
           guestName: '',
-          paid: false
+          paid: false,
+          reimburseAmount: giftBudget,
+          reimbursed: false
         };
       });
 
@@ -1936,12 +2007,52 @@
         });
       }
 
-      // Populate Buy-In Collection & Venmo Link Bar
+      // Populate Buy-In Collection, Reimbursement Progress & Reveal/Venmo Controls
       const ledgerBar = document.getElementById('paymentLedgerBar');
+      const reimbursedCount = hasUrls ? game.generatedUrls.filter(u => u.reimbursed).length : 0;
+      const reimbursedAmount = hasUrls
+        ? game.generatedUrls.reduce((sum, u) => sum + (u.reimbursed ? (Math.round(Number(u.reimburseAmount)) || 0) : 0), 0)
+        : 0;
+
+      const progressWrap = document.createElement('div');
+      progressWrap.style.cssText = 'display:flex; flex-direction:column; gap:3px;';
+
       const progressSpan = document.createElement('span');
       progressSpan.className = 'payment-progress';
-      progressSpan.innerHTML = `Collected: <strong>$${collectedAmount} / $${game.pot}</strong> (${paidCount}/${game.players} Paid)`;
-      ledgerBar.appendChild(progressSpan);
+      progressSpan.innerHTML = `Buy-Ins Collected: <strong>$${collectedAmount} / $${game.pot}</strong> (${paidCount}/${game.players})`;
+      progressWrap.appendChild(progressSpan);
+
+      if (hasUrls) {
+        const reimbSpan = document.createElement('span');
+        reimbSpan.className = 'payment-progress';
+        reimbSpan.style.color = 'var(--muted)';
+        const amtDisplay = payoutsRevealed ? `$${reimbursedAmount} / $${game.pot}` : '$•••';
+        reimbSpan.innerHTML = `Reimbursed: <strong style="color:var(--gold-bright);">${amtDisplay}</strong> (${reimbursedCount}/${game.players})`;
+        progressWrap.appendChild(reimbSpan);
+      }
+
+      ledgerBar.appendChild(progressWrap);
+
+      const ledgerActions = document.createElement('div');
+      ledgerActions.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center;';
+
+      if (hasUrls) {
+        const revealBtn = document.createElement('button');
+        revealBtn.type = 'button';
+        revealBtn.className = 'mini-btn';
+        revealBtn.textContent = payoutsRevealed ? '🙈 Hide Payouts' : '👁 Reveal Payouts';
+        revealBtn.addEventListener('click', () => {
+          if (!payoutsRevealed) {
+            const ok = window.confirm(
+              'Spoiler Warning: Revealing reimbursement amounts will expose which operative received each gift budget tier.\n\nOnly reveal this after the gift exchange is complete. Continue?'
+            );
+            if (!ok) return;
+          }
+          payoutsRevealed = !payoutsRevealed;
+          renderLaunchpadManifest();
+        });
+        ledgerActions.appendChild(revealBtn);
+      }
 
       if (venmoUrl) {
         const vBtn = document.createElement('button');
@@ -1953,7 +2064,11 @@
           vBtn.textContent = 'Venmo Link Copied!';
           setTimeout(() => { vBtn.textContent = `Copy Venmo Link (@${game.venmoHandle})`; }, 2000);
         });
-        ledgerBar.appendChild(vBtn);
+        ledgerActions.appendChild(vBtn);
+      }
+
+      if (ledgerActions.children.length > 0) {
+        ledgerBar.appendChild(ledgerActions);
       }
 
       const actionArea = document.getElementById('manifestActionArea');
@@ -2072,7 +2187,7 @@
           const paidBtn = document.createElement('button');
           paidBtn.type = 'button';
           paidBtn.className = 'paid-toggle-btn' + (entry.paid ? ' is-paid' : '');
-          paidBtn.textContent = entry.paid ? 'Paid ✓' : 'Unpaid';
+          paidBtn.textContent = entry.paid ? 'Buy-In Paid ✓' : 'Buy-In Unpaid';
           paidBtn.addEventListener('click', () => {
             entry.paid = !entry.paid;
             saveState(false);
@@ -2082,8 +2197,61 @@
           bottomRow.appendChild(guestInput);
           bottomRow.appendChild(paidBtn);
 
+          // Third row: Masked/Revealed Reimbursement Amount + Reimbursed Toggle
+          const reimbRow = document.createElement('div');
+          reimbRow.className = 'reimburse-row';
+
+          const amtGroup = document.createElement('div');
+          amtGroup.className = 'reimburse-amount-group';
+          const amtLbl = document.createElement('span');
+          amtLbl.textContent = 'Reimburse:';
+          amtGroup.appendChild(amtLbl);
+
+          if (!payoutsRevealed) {
+            const maskPill = document.createElement('span');
+            maskPill.className = 'reimburse-masked-pill';
+            maskPill.textContent = '$•••';
+            amtGroup.appendChild(maskPill);
+          } else {
+            const inputWrap = document.createElement('div');
+            inputWrap.className = 'reimburse-input-wrap';
+            const dSign = document.createElement('span');
+            dSign.textContent = '$';
+            const rInput = document.createElement('input');
+            rInput.type = 'number';
+            rInput.inputMode = 'numeric';
+            rInput.className = 'reimburse-amount-input';
+            rInput.value = Math.round(Number(entry.reimburseAmount)) || 0;
+            rInput.min = 0;
+            rInput.step = 1;
+            rInput.addEventListener('input', () => {
+              entry.reimburseAmount = Math.max(0, Math.round(Number(rInput.value) || 0));
+              saveState(false);
+            });
+            rInput.addEventListener('change', () => {
+              renderLaunchpadManifest();
+            });
+            inputWrap.appendChild(dSign);
+            inputWrap.appendChild(rInput);
+            amtGroup.appendChild(inputWrap);
+          }
+
+          const reimbBtn = document.createElement('button');
+          reimbBtn.type = 'button';
+          reimbBtn.className = 'reimburse-toggle-btn' + (entry.reimbursed ? ' is-reimbursed' : '');
+          reimbBtn.textContent = entry.reimbursed ? 'Reimbursed ✓' : 'Reimbursement Due';
+          reimbBtn.addEventListener('click', () => {
+            entry.reimbursed = !entry.reimbursed;
+            saveState(false);
+            renderLaunchpadManifest();
+          });
+
+          reimbRow.appendChild(amtGroup);
+          reimbRow.appendChild(reimbBtn);
+
           row.appendChild(topRow);
           row.appendChild(bottomRow);
+          row.appendChild(reimbRow);
           scrollWrap.appendChild(row);
         });
 
