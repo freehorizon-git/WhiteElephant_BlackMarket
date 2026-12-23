@@ -271,7 +271,17 @@
 
     .row-main { flex: 1; min-width: 0; }
     .row-title { font-weight: 700; font-size: 13.5px; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
-    .row-meta { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .row-meta {
+      display: inline-block;
+      font-family: 'Special Elite', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 2px;
+    }
     .row-val { font-family: 'Special Elite', monospace; font-size: 16px; color: var(--gold-bright); flex-shrink: 0; }
 
     /* Right-hand inline preview pane */
@@ -793,8 +803,8 @@
         titleEl.textContent = item.title || 'Untitled Directive';
 
         const metaEl = document.createElement('div');
-        metaEl.className = 'row-meta';
-        metaEl.textContent = item.tier;
+        applyTierBadgeStyle(metaEl, item.tier);
+        metaEl.className += ' row-meta';
 
         main.appendChild(titleEl);
         main.appendChild(metaEl);
