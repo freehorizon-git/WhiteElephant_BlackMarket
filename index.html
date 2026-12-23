@@ -2128,7 +2128,7 @@
 
     document.getElementById('playerCountInput').addEventListener('input', () => { updateStats(); saveState(false); });
     document.getElementById('buyInInput').addEventListener('input', () => { updateStats(); renderInlinePreview(); saveState(false); });
-    document.getElementById('venmoHandleInput').addEventListener('input', () => { renderInlinePreview(); saveState(false); });
+    document.getElementById('venmoHandleInput').addEventListener('input', () => { saveState(false); renderInlinePreview(); });
 
     document.getElementById('cardThemeSelect').addEventListener('change', (e) => {
       state.theme = e.target.value;
