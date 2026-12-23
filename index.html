@@ -1771,11 +1771,18 @@
 
         const statsEl = document.createElement('div');
         statsEl.className = 'game-row-stats';
-        statsEl.textContent = `${game.players} Players • $${game.pot} Pot • ${game.tierSummary}`;
+        statsEl.textContent = `${game.players} Players • $${game.pot} Pot`;
+
+        const tiersEl = document.createElement('div');
+        tiersEl.className = 'game-row-sub';
+        tiersEl.style.color = 'var(--text)';
+        tiersEl.style.letterSpacing = '0.5px';
+        tiersEl.textContent = `Tiers: ${game.tierSummary}`;
 
         main.appendChild(nameInput);
         main.appendChild(timeEl);
         main.appendChild(statsEl);
+        main.appendChild(tiersEl);
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
