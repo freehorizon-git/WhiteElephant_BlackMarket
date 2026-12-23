@@ -208,6 +208,48 @@
     .prompt-title { font-family: 'Caveat', cursive; font-size: 31px; font-weight: 700; color: #ffffff; line-height: 1.15; margin-bottom: 8px; }
     .prompt-desc { font-family: 'Caveat', cursive; font-size: 22px; font-weight: 600; line-height: 1.32; color: #dfd9c8; }
 
+    /* Card Back Venmo Buy-In & Reimbursement Block */
+    .card-venmo-box {
+      background: rgba(61, 149, 206, 0.1);
+      border: 1px solid rgba(61, 149, 206, 0.38);
+      border-radius: 7px;
+      padding: 8px 10px;
+      margin: 6px 0;
+      text-align: center;
+    }
+    .card-venmo-btn {
+      display: inline-block;
+      width: 100%;
+      background: rgba(61, 149, 206, 0.22);
+      color: #74c0fc;
+      border: 1px solid rgba(61, 149, 206, 0.65);
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-family: 'Special Elite', monospace;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      margin-bottom: 5px;
+    }
+    .card-venmo-btn:hover { background: rgba(61, 149, 206, 0.34); }
+    .card-venmo-note {
+      font-size: 9.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .theme-declassified .card-venmo-box {
+      background: rgba(28, 110, 184, 0.08);
+      border-color: rgba(28, 110, 184, 0.4);
+    }
+    .theme-declassified .card-venmo-btn {
+      background: rgba(28, 110, 184, 0.14);
+      color: #124e87;
+      border-color: #1c6eb8;
+    }
+    .theme-declassified .card-venmo-note { color: #4a453c; }
+    
     .agency-seal-wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px dashed var(--card-border); padding-top: 12px; margin-top: 6px; }
     .back-footer { font-size: 10.5px; color: var(--muted); text-align: left; line-height: 1.4; flex: 1; }
 
@@ -932,6 +974,8 @@
           <div class="prompt-desc" id="promptDesc">Prompt description goes here.</div>
         </div>
 
+        <div id="dossierVenmoSlot"></div>
+
         <div class="agency-seal-wrap">
           <div class="back-footer">
             Screenshot for field reference. Wrap in plain, opaque packaging with zero exterior tells.
@@ -1257,7 +1301,39 @@
       updateStats();
     }
 
-       function renderInlinePreview() {
+    function renderCardVenmoBlock(containerEl, venmoHandle, buyInAmount, gameTitle) {
+      if (!containerEl) return;
+      containerEl.innerHTML = '';
+
+      const cleanUser = (venmoHandle || '').replace(/^@+/, '').trim();
+      const buyIn = Math.max(0, Math.round(Number(buyInAmount) || 0));
+      if (!cleanUser || buyIn <= 0) return;
+
+      const payUrl = `https://venmo.com{encodeURIComponent(cleanUser)}?txn=pay&amount=${encodeURIComponent(buyIn)}&note=${encodeURIComponent((gameTitle || 'Black Market White Elephant') + ' Buy-In')}`;
+
+      const box = document.createElement('div');
+      box.className = 'card-venmo-box';
+
+      const btn = document.createElement('a');
+      btn.href = payUrl;
+      btn.target = '_blank';
+      btn.rel = 'noopener noreferrer';
+      btn.className = 'card-venmo-btn';
+      btn.textContent = `Pay $${buyIn} Buy-In via Venmo (@${cleanUser})`;
+      // Prevent clicking the Venmo link from flipping the 3D card
+      btn.addEventListener('click', (e) => e.stopPropagation());
+
+      const note = document.createElement('div');
+      note.className = 'card-venmo-note';
+      note.innerHTML = `Send <strong>$${buyIn} buy-in only</strong> (not your gift budget). Your target gift amount above will be reimbursed after the event.`;
+
+      box.appendChild(btn);
+      box.appendChild(note);
+      containerEl.appendChild(box);
+    }
+  
+    
+    function renderInlinePreview() {
       const wrapperEl = document.getElementById('gmPreviewWrapper');
       const cardEl = document.getElementById('gmPreviewCard');
       const flipBtn = document.getElementById('gmFlipCardBtn');
@@ -1297,6 +1373,7 @@
           </div>
         </div>
         <div class="prompt-block" id="inlinePromptSlot"></div>
+        <div id="inlineVenmoSlot"></div>
         <div class="agency-seal-wrap">
           <div class="back-footer">
             Screenshot for field reference. Wrap in plain, opaque packaging with zero exterior tells.
@@ -1312,6 +1389,9 @@
       const tierSlot = document.getElementById('inlineTierSlot');
       const budgetSlot = document.getElementById('inlineBudgetSlot');
       const promptSlot = document.getElementById('inlinePromptSlot');
+      const inlineVenmoSlot = document.getElementById('inlineVenmoSlot');
+      const currentBuyIn = Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 0));
+      renderCardVenmoBlock(inlineVenmoSlot, state.venmoHandle, currentBuyIn, 'Black Market White Elephant');
 
       if (!isEditingSelected) {
         const badge = document.createElement('span');
@@ -1550,6 +1630,7 @@
       document.getElementById('budgetAmount').textContent = data.b;
       document.getElementById('promptTitle').textContent = data.p;
       document.getElementById('promptDesc').textContent = data.d;
+      renderCardVenmoBlock(document.getElementById('dossierVenmoSlot'), data.v, data.bi, data.gn);
     }
 
     function formatGameTimestamp(dateObj) {
@@ -1751,6 +1832,9 @@
           p: item.title,
           d: item.desc,
           th: game.theme || 'obsidian'
+          v: game.venmoHandle || '',
+          bi: game.buyIn || 0,
+          gn: game.name || 'Black Market White Elephant'
         };
         const hashStr = encodePayload(payload);
         return {
@@ -2043,8 +2127,8 @@
     }
 
     document.getElementById('playerCountInput').addEventListener('input', () => { updateStats(); saveState(false); });
-    document.getElementById('buyInInput').addEventListener('input', () => { updateStats(); saveState(false); });
-    document.getElementById('venmoHandleInput').addEventListener('input', () => { saveState(false); });
+    document.getElementById('buyInInput').addEventListener('input', () => { updateStats(); renderInlinePreview(); saveState(false); });
+    document.getElementById('venmoHandleInput').addEventListener('input', () => { renderInlinePreview(); saveState(false); });
 
     document.getElementById('cardThemeSelect').addEventListener('change', (e) => {
       state.theme = e.target.value;
