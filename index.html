@@ -291,6 +291,7 @@
     .mini-btn.danger:hover { border-color: var(--crimson); color: #ff8787; }
 
     .gm-workspace { display: grid; grid-template-columns: 1fr 430px; gap: 18px; align-items: start; margin-bottom: 36px; }
+    .launchpad-workspace { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
     /* 3D Terminal <-> Launchpad Flip Shell */
     .gm-flip-stage {
       perspective: 1800px;
@@ -734,7 +735,7 @@
     .hidden { display: none !important; }
 
     @media (max-width: 860px) {
-      .gm-workspace { grid-template-columns: 1fr; }
+      .gm-workspace, .launchpad-workspace { grid-template-columns: 1fr; }
       .gm-footer-grid { grid-template-columns: 1fr; gap: 10px; }
       .prompt-list { max-height: 300px; }
       .gm-controls { grid-template-columns: 1fr; }
@@ -918,7 +919,7 @@
             <button type="button" id="returnTerminalBtn" class="mini-btn">← Return to Terminal</button>
           </div>
 
-          <div class="gm-workspace" style="margin-bottom:0;">
+          <div class="launchpad-workspace">
             <div class="gm-list-pane">
               <div class="gm-pane-header">
                 <span class="gm-preview-label">Confirmed Games</span>
