@@ -405,9 +405,12 @@
           <h2 class="front-title" style="margin-bottom:4px;">GM Dossier Terminal</h2>
           <p class="front-sub" style="font-size:12px;">Select a directive on the left to inspect or edit its dossier card on the right.</p>
         </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button type="button" id="saveNowBtn" class="mini-btn">Save</button>
-          <button type="button" id="resetBtn" class="mini-btn danger">Reset Terminal</button>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" id="saveNowBtn" class="mini-btn">Save</button>
+            <button type="button" id="resetBtn" class="mini-btn danger">Reset Terminal</button>
+          </div>
+          <span id="manualSaveMsg" style="font-size:11px; color:var(--green); min-height:14px;"></span>
         </div>
       </div>
 
@@ -610,9 +613,13 @@
       state.buyIn = Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 30));
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        const status = document.getElementById('saveStatus');
-        status.textContent = manual ? 'Saved to browser!' : 'Auto-saved';
-        if (manual) setTimeout(() => { status.textContent = 'Auto-saved locally'; }, 1800);
+        if (manual) {
+          const msg = document.getElementById('manualSaveMsg');
+          if (msg) {
+            msg.textContent = 'Saved to browser!';
+            setTimeout(() => { msg.textContent = ''; }, 1800);
+          }
+        }
       } catch (e) {}
     }
 
