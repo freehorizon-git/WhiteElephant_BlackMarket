@@ -1309,7 +1309,7 @@
       const buyIn = Math.max(0, Math.round(Number(buyInAmount) || 0));
       if (!cleanUser || buyIn <= 0) return;
 
-      const payUrl = `https://venmo.com{encodeURIComponent(cleanUser)}?txn=pay&amount=${encodeURIComponent(buyIn)}&note=${encodeURIComponent((gameTitle || 'Black Market White Elephant') + ' Buy-In')}`;
+      const payUrl = 'https://venmo.com' + encodeURIComponent(cleanUser) + '?txn=pay&amount=' + encodeURIComponent(buyIn) + '&note=' + encodeURIComponent((gameTitle || 'Black Market White Elephant') + ' Buy-In');
 
       const box = document.createElement('div');
       box.className = 'card-venmo-box';
@@ -1809,7 +1809,7 @@
       const cleanUser = encodeURIComponent(game.venmoHandle.replace(/^@+/, ''));
       const amount = encodeURIComponent(game.buyIn || 0);
       const note = encodeURIComponent((game.name || 'White Elephant') + ' Buy-In');
-      return `https://venmo.com{cleanUser}?txn=pay&amount=${amount}&note=${note}`;
+      return 'https://venmo.com' + cleanUser + '?txn=pay&amount=' + amount + '&note=' + note;
     }
 
     function generateUrlsForGame(game) {
