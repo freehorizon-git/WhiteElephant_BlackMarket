@@ -281,6 +281,17 @@
     .gm-preview-label { font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); }
     .mini-btn.confirm { border-color: var(--green); color: var(--green); background: rgba(64, 192, 87, 0.12); }
     .mini-btn.sort-active { border-color: var(--gold); color: var(--gold-bright); background: rgba(212, 175, 55, 0.14); }
+    .mini-btn.action-accent {
+      border-color: var(--gold);
+      color: #0c0d10;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .mini-btn.action-accent:hover {
+      filter: brightness(1.08);
+      color: #0c0d10;
+    }
 
 
       .gm-inline-wrapper {
@@ -414,6 +425,7 @@
           <div class="gm-pane-header">
             <span id="saveStatus" style="font-size:11px; color:var(--muted);">Auto-saved locally</span>
             <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+              <button type="button" id="balancePotBtn" class="mini-btn action-accent">⚖ Balance Pot</button>
               <button type="button" id="filterStatusBtn" class="mini-btn">Show: All</button>
               <button type="button" id="sortTierBtn" class="mini-btn">⇅ Tier</button>
               <button type="button" id="sortTitleBtn" class="mini-btn">⇅ Title</button>
@@ -421,6 +433,7 @@
               <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
             </div>
           </div>
+
 
           <div id="promptList" class="prompt-list"></div>
         </div>
@@ -553,6 +566,7 @@
     ];
     const TIERS = ["Tier: Jackpot", "Tier: Contender", "Tier: Utility", "Tier: Wildcard"];
     const TIER_RANK = { "Tier: Jackpot": 1, "Tier: Contender": 2, "Tier: Utility": 3, "Tier: Wildcard": 4 };
+    const TIER_WEIGHT = { "Tier: Jackpot": 6.5, "Tier: Contender": 3.0, "Tier: Utility": 2.0, "Tier: Wildcard": 1.0 };
     let state = loadState();
     let selectedIdx = 0;
     let isEditingSelected = false;
@@ -617,6 +631,70 @@
       else el.classList.add('tier-wildcard');
     }
 
+    function balanceSelectedPot() {
+      const activeItems = state.prompts.filter(p => p.active);
+      if (activeItems.length === 0) return;
+
+      const targetPlayers = Math.max(1, Math.round(Number(document.getElementById('playerCountInput').value) || 0));
+      const buyIn = Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 0));
+      const targetPot = targetPlayers * buyIn;
+
+      // 1. Compute proportional whole-dollar values using tier weights
+      const weighted = activeItems.map(item => ({
+        item,
+        weight: TIER_WEIGHT[item.tier] || 1.0,
+        rank: TIER_RANK[item.tier] || 99
+      }));
+
+      const totalWeight = weighted.reduce((sum, w) => sum + w.weight, 0);
+      let currentSum = 0;
+
+      weighted.forEach(w => {
+        const rawShare = (w.weight / totalWeight) * targetPot;
+        const rounded = targetPot >= activeItems.length ? Math.max(1, Math.round(rawShare)) : Math.round(rawShare);
+        w.item.price = rounded;
+        currentSum += rounded;
+      });
+
+      // 2. Eliminate any rounding drift so Allocated Total === Target Pot exactly
+      let diff = targetPot - currentSum;
+      if (diff !== 0) {
+        // Order highest-tier cards first (then alphabetically) to absorb +/- $1 rounding adjustments
+        const adjustOrder = weighted.slice().sort((a, b) => {
+          if (a.rank !== b.rank) return a.rank - b.rank;
+          return (a.item.title || '').localeCompare(b.item.title || '');
+        });
+
+        let cursor = 0;
+        let safety = 0;
+        while (diff !== 0 && safety < 10000) {
+          const candidate = adjustOrder[cursor % adjustOrder.length].item;
+          if (diff > 0) {
+            candidate.price += 1;
+            diff -= 1;
+          } else if (diff < 0 && candidate.price > 1) {
+            candidate.price -= 1;
+            diff += 1;
+          }
+          cursor++;
+          safety++;
+        }
+      }
+
+      // 3. Automatically apply "Show: Selected" filter
+      filterMode = 'selected';
+      const filterBtn = document.getElementById('filterStatusBtn');
+      if (filterBtn) {
+        filterBtn.textContent = 'Show: Selected';
+        filterBtn.classList.add('sort-active');
+      }
+
+      // 4. Automatically sort by Price descending (setting sortField='price' and sortDir='asc' so sortPrompts flips to 'desc')
+      sortField = 'price';
+      sortDir = 'asc';
+      sortPrompts('price');
+    }
+    
     function sortPrompts(field) {
       if (sortField === field) {
         sortDir = sortDir === 'asc' ? 'desc' : 'asc';
@@ -1041,8 +1119,8 @@
       renderGMList();
     }
 
+    document.getElementById('balancePotBtn').addEventListener('click', balanceSelectedPot);
     document.getElementById('filterStatusBtn').addEventListener('click', cycleFilterMode);
-
     document.getElementById('sortTierBtn').addEventListener('click', () => sortPrompts('tier'));
     document.getElementById('sortTitleBtn').addEventListener('click', () => sortPrompts('title'));
     document.getElementById('sortPriceBtn').addEventListener('click', () => sortPrompts('price'));
