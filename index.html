@@ -292,6 +292,82 @@
     .gm-preview-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; }
     .gm-preview-subbar { display: flex; justify-content: flex-end; align-items: center; }
     .gm-preview-label { font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); }
+    .theme-select {
+      background: #0b0c0f;
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-dim);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-family: 'Courier Prime', monospace;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .theme-select:hover, .theme-select:focus { border-color: var(--gold); outline: none; }
+
+    /* THEME 2: Manila Envelope (Light Manila Front -> Dark Shadow Vault Back) */
+    .theme-manila .card-front {
+      background: linear-gradient(165deg, #efe8d8 0%, #dfd4bc 100%);
+      border-color: #bfa97a;
+      color: #1c1b18;
+    }
+    .theme-manila .card-front .front-title { color: #191815; }
+    .theme-manila .card-front .front-sub { color: #4a453c; }
+    .theme-manila .card-front .tap-hint { color: #8c2d2d; font-weight: 700; }
+    .theme-manila .card-front .classified-stamp { border-color: #b82828; color: #b82828; }
+    .theme-manila .card-front .security-latch {
+      background: radial-gradient(circle, #381010 0%, #170808 75%);
+      border-color: #b82828;
+      box-shadow: 0 6px 18px rgba(184, 40, 40, 0.3), inset 0 0 14px rgba(217, 56, 56, 0.5);
+    }
+    .theme-manila .card-front .security-latch::before { border-color: #8a6d3b; opacity: 0.85; }
+
+    /* THEME 3: Ivory Velvet (Crisp Bone Front -> Deep Matte Black Back) */
+    .theme-ivory .card-front {
+      background: linear-gradient(165deg, #f8f6f0 0%, #eae5d9 100%);
+      border-color: #c5a039;
+      color: #141518;
+    }
+    .theme-ivory .card-front .front-title { color: #111215; }
+    .theme-ivory .card-front .front-sub { color: #43464f; }
+    .theme-ivory .card-front .tap-hint { color: #9a7416; font-weight: 700; }
+    .theme-ivory .card-front .security-latch {
+      background: radial-gradient(circle, #240b0b 0%, #0d0505 75%);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25), inset 0 0 14px rgba(217, 56, 56, 0.5);
+    }
+    .theme-ivory .card-front .security-latch::before { border-color: #9a7416; opacity: 0.85; }
+    .theme-ivory .card-back {
+      background: linear-gradient(165deg, #101114 0%, #07080a 100%);
+    }
+
+    /* THEME 4: Declassified Paper (Dark Lock Front -> Light Archival Paper Back) */
+    .theme-declassified .card-back {
+      background: linear-gradient(165deg, #f4efe4 0%, #e5dec9 100%);
+      border-color: #b59b63;
+      color: #1c1b18;
+    }
+    .theme-declassified .card-back .back-top { border-bottom-color: rgba(28, 27, 24, 0.2); }
+    .theme-declassified .card-back .agent-id { color: #575248; font-weight: 700; }
+    .theme-declassified .card-back .budget-block {
+      background: rgba(28, 27, 24, 0.06);
+      border-color: rgba(140, 108, 38, 0.45);
+    }
+    .theme-declassified .card-back .budget-label { color: #575248; }
+    .theme-declassified .card-back .budget-amount { color: #8c6214; }
+    .theme-declassified .card-back .budget-note { color: #575248; }
+    .theme-declassified .card-back .prompt-title { color: #141311; }
+    .theme-declassified .card-back .prompt-desc { color: #2e2b25; }
+    .theme-declassified .card-back .agency-seal-wrap { border-top-color: rgba(28, 27, 24, 0.2); }
+    .theme-declassified .card-back .back-footer { color: #575248; }
+    .theme-declassified .card-back .agency-stamp {
+      border-color: #8c6214;
+      outline-color: rgba(140, 98, 20, 0.35);
+      color: #8c6214;
+    }
+    .theme-declassified .card-back .tier-jackpot { background: rgba(184, 134, 11, 0.16); color: #7a5400; border-color: #9e7214; box-shadow: none; }
+    .theme-declassified .card-back .tier-contender { background: rgba(34, 139, 84, 0.15); color: #16663c; border-color: #228b54; box-shadow: none; }
+    .theme-declassified .card-back .tier-utility { background: rgba(28, 110, 184, 0.15); color: #124e87; border-color: #1c6eb8; box-shadow: none; }
+    .theme-declassified .card-back .tier-wildcard { background: rgba(184, 40, 40, 0.15); color: #8c1919; border-color: #b82828; box-shadow: none; }
+
     .mini-btn.confirm { border-color: var(--green); color: var(--green); background: rgba(64, 192, 87, 0.12); }
     .mini-btn.sort-active { border-color: var(--gold); color: var(--gold-bright); background: rgba(212, 175, 55, 0.14); }
     .mini-btn.action-accent {
@@ -481,7 +557,15 @@
 
         <div class="gm-preview-pane">
           <div class="gm-preview-toolbar">
-            <span class="gm-preview-label">Live Dossier Preview</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label for="cardThemeSelect" class="gm-preview-label">Theme:</label>
+              <select id="cardThemeSelect" class="theme-select">
+                <option value="obsidian">Obsidian Dossier (Default)</option>
+                <option value="manila">Manila Envelope (Two-Tone)</option>
+                <option value="ivory">Ivory Velvet (Two-Tone)</option>
+                <option value="declassified">Declassified Paper (Light Back)</option>
+              </select>
+            </div>
             <div style="display:flex; gap:6px;">
               <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit Card</button>
               <button type="button" id="gmDeleteCardBtn" class="mini-btn danger hidden">Delete</button>
@@ -622,14 +706,22 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved && Array.isArray(saved.prompts)) {
+          if (!saved.theme) saved.theme = 'obsidian';
           return saved;
         }
       } catch (e) {}
       return {
         players: 10,
         buyIn: 30,
+        theme: 'obsidian',
         prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS))
       };
+    }
+
+    function applyCardTheme(el, themeName) {
+      if (!el) return;
+      el.classList.remove('theme-obsidian', 'theme-manila', 'theme-ivory', 'theme-declassified');
+      el.classList.add('theme-' + (themeName || 'obsidian'));
     }
 
     function saveState(manual) {
@@ -808,6 +900,9 @@
     function renderGMList() {
       document.getElementById('playerCountInput').value = state.players;
       document.getElementById('buyInInput').value = state.buyIn;
+      const themeSel = document.getElementById('cardThemeSelect');
+      if (themeSel) themeSel.value = state.theme || 'obsidian';
+      applyCardTheme(document.getElementById('gmPreviewWrapper'), state.theme);
 
       if (selectedIdx >= state.prompts.length) selectedIdx = Math.max(0, state.prompts.length - 1);
 
@@ -1078,7 +1173,8 @@
           t: item.tier,
           b: '$' + (Math.round(Number(item.price)) || 0),
           p: item.title,
-          d: item.desc
+          d: item.desc,
+          th: state.theme || 'obsidian'
         };
         const hashStr = encodePayload(payload);
         const fullUrl = baseUrl + '#' + hashStr;
@@ -1143,10 +1239,12 @@
     }
 
     function renderCard(data, fromGmPreview) {
+      const dossierEl = document.getElementById('dossierView');
       document.getElementById('mainContainer').classList.remove('wide');
       document.getElementById('gmView').classList.add('hidden');
-      document.getElementById('dossierView').classList.remove('hidden');
-      document.getElementById('dossierView').classList.remove('revealed');
+      dossierEl.classList.remove('hidden');
+      dossierEl.classList.remove('revealed');
+      applyCardTheme(dossierEl, data.th || 'obsidian');
 
       const backBar = document.getElementById('gmBackBar');
       if (fromGmPreview) backBar.classList.remove('hidden');
@@ -1185,6 +1283,13 @@
 
     document.getElementById('playerCountInput').addEventListener('input', () => { updateStats(); saveState(false); });
     document.getElementById('buyInInput').addEventListener('input', () => { updateStats(); saveState(false); });
+  
+    document.getElementById('cardThemeSelect').addEventListener('change', (e) => {
+      state.theme = e.target.value;
+      applyCardTheme(document.getElementById('gmPreviewWrapper'), state.theme);
+      saveState(false);
+    });
+
     document.getElementById('gmFlipCardBtn').addEventListener('click', () => {
       if (isEditingSelected) return;
       document.getElementById('gmPreviewWrapper').classList.toggle('revealed');
@@ -1260,7 +1365,7 @@
       if (!ok) return;
 
       localStorage.removeItem(STORAGE_KEY);
-      state = { players: 10, buyIn: 30, prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
+      state = { players: 10, buyIn: 30, theme: 'obsidian', prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
       selectedIdx = 0;
       isEditingSelected = false;
       sortField = null;
