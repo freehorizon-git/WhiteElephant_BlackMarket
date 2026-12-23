@@ -344,6 +344,78 @@
     .game-row-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
     .game-row-stats { font-size: 11.5px; color: var(--gold-bright); margin-top: 3px; letter-spacing: 0.4px; }
 
+    /* Right-column Official Manifest on the Launchpad */
+    .manifest-box {
+      background: linear-gradient(165deg, var(--paper-tint) 0%, var(--card-bg) 100%);
+      border: 1px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .manifest-header {
+      border-bottom: 1px dashed var(--card-border);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .manifest-kicker {
+      font-family: 'Special Elite', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .manifest-title {
+      font-family: 'Special Elite', monospace;
+      font-size: 20px;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .manifest-time {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .manifest-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 10px 8px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .manifest-stat-val {
+      font-family: 'Special Elite', monospace;
+      font-size: 16px;
+      color: var(--gold-bright);
+    }
+    .manifest-stat-lbl {
+      font-size: 9.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 2px;
+    }
+    .manifest-tier-line {
+      font-size: 11.5px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .launchpad-links-scroll {
+      max-height: 310px;
+      overflow-y: auto;
+      margin-top: 12px;
+      padding-right: 2px;
+    }
+
 
     /* Right-hand inline preview pane */
     .gm-preview-pane { display: flex; flex-direction: column; gap: 8px; perspective: 1200px; }
@@ -1549,6 +1621,201 @@
       });
 
       if (typeof renderLaunchpadManifest === 'function') renderLaunchpadManifest();
+    }
+
+    
+    function generateUrlsForGame(game) {
+      if (!game || !Array.isArray(game.operatives) || game.operatives.length === 0) return;
+      // Do not overwrite if already generated and locked
+      if (Array.isArray(game.generatedUrls) && game.generatedUrls.length > 0) return;
+
+      const shuffled = game.operatives.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      const baseUrl = window.location.href.split('#')[0];
+
+      game.generatedUrls = shuffled.map(item => {
+        const payload = {
+          id: randomFileId(),
+          t: item.tier,
+          b: '$' + (Math.round(Number(item.price)) || 0),
+          p: item.title,
+          d: item.desc,
+          th: game.theme || 'obsidian'
+        };
+        const hashStr = encodePayload(payload);
+        return {
+          fullUrl: baseUrl + '#' + hashStr,
+          shortHash: '#' + hashStr.slice(0, 10) + '…' + hashStr.slice(-6)
+        };
+      });
+
+      saveState(false);
+      renderLaunchpadManifest();
+    }
+
+    function renderLaunchpadManifest() {
+      const pane = document.getElementById('launchpadManifestPane');
+      if (!pane) return;
+
+      const game = state.confirmedGames[selectedGameIdx];
+      if (!game) {
+        pane.innerHTML = `
+          <div class="manifest-box" style="text-align:center; color:var(--muted); font-size:12.5px; padding:32px 18px;">
+            Select or confirm a game on the left to inspect its official manifest and deploy operative links.
+          </div>
+        `;
+        return;
+      }
+
+      const themeLabels = {
+        obsidian: 'Obsidian Dossier',
+        manila: 'Manila Envelope',
+        ivory: 'Ivory Velvet',
+        declassified: 'Declassified Paper'
+      };
+      const themeLabel = themeLabels[game.theme] || 'Obsidian Dossier';
+      const hasUrls = Array.isArray(game.generatedUrls) && game.generatedUrls.length > 0;
+
+      pane.innerHTML = `
+        <div class="manifest-box">
+          <div class="manifest-header">
+            <div class="manifest-kicker">Official Operation Manifest</div>
+            <div class="manifest-title" id="manifestGameTitle"></div>
+            <div class="manifest-time">Confirmed: ${game.timestamp}</div>
+          </div>
+
+          <div class="manifest-grid">
+            <div>
+              <div class="manifest-stat-val">${game.players}</div>
+              <div class="manifest-stat-lbl">Operatives</div>
+            </div>
+            <div>
+              <div class="manifest-stat-val">$${game.buyIn}</div>
+              <div class="manifest-stat-lbl">Buy-In</div>
+            </div>
+            <div>
+              <div class="manifest-stat-val">$${game.pot}</div>
+              <div class="manifest-stat-lbl">Total Pot</div>
+            </div>
+          </div>
+
+          <div class="manifest-tier-line">
+            <span><strong>Tiers:</strong> ${game.tierSummary}</span>
+            <span style="color:var(--gold);">${themeLabel}</span>
+          </div>
+
+          <div id="manifestActionArea"></div>
+          <div id="manifestLinksArea"></div>
+        </div>
+      `;
+
+      document.getElementById('manifestGameTitle').textContent = game.name || 'Untitled Operation';
+
+      const actionArea = document.getElementById('manifestActionArea');
+      const linksArea = document.getElementById('manifestLinksArea');
+
+      if (!hasUrls) {
+        const genBtn = document.createElement('button');
+        genBtn.type = 'button';
+        genBtn.className = 'btn';
+        genBtn.style.width = '100%';
+        genBtn.textContent = 'Generate Dossier URLs';
+        genBtn.addEventListener('click', () => generateUrlsForGame(game));
+        actionArea.appendChild(genBtn);
+      } else {
+        const btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
+
+        const openAllBtn = document.createElement('button');
+        openAllBtn.type = 'button';
+        openAllBtn.className = 'btn btn-outline';
+        openAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
+        openAllBtn.textContent = 'Open All in Tabs';
+        openAllBtn.addEventListener('click', () => {
+          let blocked = false;
+          game.generatedUrls.forEach(entry => {
+            const win = window.open(entry.fullUrl, '_blank', 'noopener,noreferrer');
+            if (!win || win.closed || typeof win.closed === 'undefined') {
+              blocked = true;
+            }
+          });
+          if (blocked) {
+            const orig = openAllBtn.textContent;
+            openAllBtn.textContent = 'Allow Pop-ups in Address Bar!';
+            setTimeout(() => { openAllBtn.textContent = orig; }, 3200);
+          }
+        });
+
+        const copyAllBtn = document.createElement('button');
+        copyAllBtn.type = 'button';
+        copyAllBtn.className = 'btn';
+        copyAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
+        copyAllBtn.textContent = 'Copy All URLs';
+        copyAllBtn.addEventListener('click', () => {
+          const allText = game.generatedUrls.map(e => e.fullUrl).join('\n');
+          navigator.clipboard.writeText(allText);
+          copyAllBtn.textContent = 'All ' + game.generatedUrls.length + ' Copied!';
+          setTimeout(() => { copyAllBtn.textContent = 'Copy All URLs'; }, 2000);
+        });
+
+        btnRow.appendChild(openAllBtn);
+        btnRow.appendChild(copyAllBtn);
+        actionArea.appendChild(btnRow);
+
+        const note = document.createElement('p');
+        note.className = 'output-note';
+        note.style.marginTop = '10px';
+        note.textContent = 'Links below are locked to this operation and randomized so you remain unspoiled.';
+        linksArea.appendChild(note);
+
+        const scrollWrap = document.createElement('div');
+        scrollWrap.className = 'launchpad-links-scroll';
+
+        game.generatedUrls.forEach((entry, i) => {
+          const row = document.createElement('div');
+          row.className = 'link-item';
+
+          const label = document.createElement('span');
+          label.className = 'link-text';
+          label.innerHTML = 'Operative #' + (i + 1) + ' <span class="link-hash-muted">— …' + entry.shortHash + '</span>';
+
+          const btnGroup = document.createElement('div');
+          btnGroup.className = 'link-btn-group';
+
+          const openLink = document.createElement('a');
+          openLink.href = entry.fullUrl;
+          openLink.target = '_blank';
+          openLink.rel = 'noopener noreferrer';
+          openLink.className = 'open-btn';
+          openLink.textContent = 'Open';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'copy-btn';
+          copyBtn.textContent = 'Copy';
+          copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(entry.fullUrl);
+            copyBtn.textContent = 'Copied';
+            copyBtn.classList.add('copied');
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy';
+              copyBtn.classList.remove('copied');
+            }, 1800);
+          });
+
+          btnGroup.appendChild(openLink);
+          btnGroup.appendChild(copyBtn);
+          row.appendChild(label);
+          row.appendChild(btnGroup);
+          scrollWrap.appendChild(row);
+        });
+
+        linksArea.appendChild(scrollWrap);
+      }
     }
 
     
