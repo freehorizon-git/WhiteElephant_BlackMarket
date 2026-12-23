@@ -374,6 +374,19 @@
       padding: 6px 8px;
     }
 
+      .gm-validation-msg {
+      max-width: 560px;
+      margin: 0 auto 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--crimson);
+      background: rgba(217, 56, 56, 0.12);
+      color: #ff8787;
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: center;
+    }
+    
     .gm-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 560px; margin: 0 auto; }
     .btn { flex: 1; min-width: 180px; padding: 11px 16px; background: var(--gold); color: #0c0d10; font-family: 'Special Elite', monospace; font-weight: 700; font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; border: none; border-radius: 8px; cursor: pointer; text-align: center; }
     .btn-outline { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
@@ -501,9 +514,11 @@
 
       </div>
 
+      <div id="gmValidationMsg" class="gm-validation-msg hidden"></div>
+
       <div class="gm-actions">
         <button type="button" id="generateBtn" class="btn">Generate Dossier URLs</button>
-        <button type="button" id="openAllBtn" class="btn btn-outline hidden">Open All in New Tabs</button>
+        <button type="button" id="openAllBtn" class="btn btn-outline hidden">Open All in Tabs</button>
       </div>
 
       <div id="outputBox" class="output-box hidden">
@@ -724,6 +739,8 @@
       sortField = 'price';
       sortDir = 'asc';
       sortPrompts('price');
+
+      document.getElementById('gmValidationMsg').classList.add('hidden');
     }
     
     function sortPrompts(field) {
@@ -994,11 +1011,55 @@
       const allocEl = document.getElementById('statAllocated');
       allocEl.textContent = '$' + allocatedPot;
       allocEl.className = 'stat-val ' + (allocatedPot === targetPot ? 'ok' : 'warn');
+
+      document.getElementById('gmValidationMsg').classList.add('hidden');
     }
 
     function generateBlindLinks() {
+      const msgEl = document.getElementById('gmValidationMsg');
+      const outputBox = document.getElementById('outputBox');
+      const openAllBtn = document.getElementById('openAllBtn');
+
+      const targetPlayers = Math.round(Number(document.getElementById('playerCountInput').value) || 0);
+      const buyIn = Math.round(Number(document.getElementById('buyInInput').value) || 0);
+      const targetPot = targetPlayers * buyIn;
+
       const activeItems = state.prompts.filter(p => p.active);
-      if (activeItems.length === 0) return;
+      const selectedCount = activeItems.length;
+      const allocatedPot = activeItems.reduce((sum, p) => sum + (Math.round(Number(p.price)) || 0), 0);
+
+      const errors = [];
+
+      if (isEditingSelected) {
+        errors.push('Finish editing the active card (click Confirm) before generating links.');
+      }
+      if (targetPlayers < 2 || buyIn <= 0) {
+        errors.push('Set at least 2 Target Players and a Buy-In greater than $0.');
+      }
+      if (selectedCount !== targetPlayers) {
+        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}).`);
+      }
+      if (allocatedPot !== targetPot) {
+        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance Pot.`);
+      }
+      const hasIncompleteCard = activeItems.some(
+        p => !(p.title || '').trim() || !(p.desc || '').trim() || (Math.round(Number(p.price)) || 0) <= 0
+      );
+      if (hasIncompleteCard) {
+        errors.push('Every selected prompt must have a title, description, and a price of at least $1.');
+      }
+
+      if (errors.length > 0) {
+        msgEl.innerHTML = '<strong>Cannot generate dossiers yet:</strong><br>' + errors.join('<br>');
+        msgEl.classList.remove('hidden');
+        outputBox.classList.add('hidden');
+        openAllBtn.classList.add('hidden');
+        return;
+      }
+
+      msgEl.classList.add('hidden');
+      msgEl.innerHTML = '';
+
 
       const shuffled = activeItems.slice();
       for (let i = shuffled.length - 1; i > 0; i--) {
