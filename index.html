@@ -400,10 +400,14 @@
     </div>
 
     <div id="gmView" class="gm-panel hidden">
-           <div class="gm-top-bar">
+      <div class="gm-top-bar">
         <div>
           <h2 class="front-title" style="margin-bottom:4px;">GM Dossier Terminal</h2>
           <p class="front-sub" style="font-size:12px;">Select a directive on the left to inspect or edit its dossier card on the right.</p>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" id="saveNowBtn" class="mini-btn">Save</button>
+          <button type="button" id="resetBtn" class="mini-btn danger">Reset Terminal</button>
         </div>
       </div>
 
@@ -457,8 +461,6 @@
             <div style="display:flex; gap:6px;">
               <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit</button>
               <button type="button" id="gmDeleteCardBtn" class="mini-btn danger hidden">Delete</button>
-              <button type="button" id="saveNowBtn" class="mini-btn">Save</button>
-              <button type="button" id="resetBtn" class="mini-btn danger">Reset</button>
             </div>
           </div>
 
@@ -1154,17 +1156,26 @@
     });
     document.getElementById('saveNowBtn').addEventListener('click', () => saveState(true));
     document.getElementById('resetBtn').addEventListener('click', () => {
+      const ok = window.confirm(
+        'Reset all terminal settings to factory defaults?\n\nThis will revert player count, buy-in, and all prompt edits, and permanently delete any custom cards you created.'
+      );
+      if (!ok) return;
+
       localStorage.removeItem(STORAGE_KEY);
       state = { players: 10, buyIn: 30, prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
       selectedIdx = 0;
       isEditingSelected = false;
       sortField = null;
       sortDir = 'asc';
-      updateSortButtons();
       filterMode = 'all';
-      const fBtn = document.getElementById('filterStatusBtn');
-      fBtn.textContent = 'Show: All';
-      fBtn.classList.remove('sort-active');
+
+      const filterBtn = document.getElementById('filterStatusBtn');
+      if (filterBtn) {
+        filterBtn.textContent = 'Show: All';
+        filterBtn.classList.remove('sort-active');
+      }
+      if (typeof updateSortButtons === 'function') updateSortButtons();
+
       renderGMList();
     });
     document.getElementById('generateBtn').addEventListener('click', generateBlindLinks);
