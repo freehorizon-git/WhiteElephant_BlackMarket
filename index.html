@@ -248,6 +248,46 @@
     .mini-btn.danger:hover { border-color: var(--crimson); color: #ff8787; }
 
     .gm-workspace { display: grid; grid-template-columns: 1fr 410px; gap: 18px; align-items: start; margin-bottom: 36px; }
+    /* 3D Terminal <-> Launchpad Flip Shell */
+    .gm-flip-stage {
+      perspective: 1800px;
+      width: 100%;
+    }
+    .gm-flip-inner {
+      display: grid;
+      width: 100%;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .gm-flip-inner.show-launchpad {
+      transform: rotateY(180deg);
+    }
+    .gm-face {
+      grid-area: 1 / 1;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      min-width: 0;
+    }
+    .gm-face-back {
+      transform: rotateY(180deg);
+    }
+    .gm-face.face-inactive {
+      pointer-events: none;
+    }
+
+    /* Dual-column footer buttons aligned with the 2 columns above */
+    .gm-footer-grid {
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      gap: 18px;
+      align-items: stretch;
+    }
+    .gm-footer-grid .btn {
+      width: 100%;
+      min-width: 0;
+      padding: 12px 14px;
+    }
+
     .gm-list-pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     .gm-pane-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; }
     .prompt-list { max-height: 580px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
@@ -285,6 +325,97 @@
       margin-top: 3px;
     }
     .row-val { font-family: 'Special Elite', monospace; font-size: 16px; color: var(--gold-bright); flex-shrink: 0; }
+    /* Confirmed Games list items on the Launchpad */
+    .game-row-title-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: #ffffff;
+      font-family: 'Courier Prime', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 2px 5px;
+      margin-left: -5px;
+      width: 100%;
+      max-width: 240px;
+    }
+    .game-row-title-input:hover { border-color: var(--card-border); background: rgba(0, 0, 0, 0.25); }
+    .game-row-title-input:focus { border-color: var(--gold); background: #0b0c0f; outline: none; }
+    .game-row-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+    .game-row-stats { font-size: 11.5px; color: var(--gold-bright); margin-top: 3px; letter-spacing: 0.4px; }
+
+    /* Right-column Official Manifest on the Launchpad */
+    .manifest-box {
+      background: linear-gradient(165deg, var(--paper-tint) 0%, var(--card-bg) 100%);
+      border: 1px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .manifest-header {
+      border-bottom: 1px dashed var(--card-border);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .manifest-kicker {
+      font-family: 'Special Elite', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .manifest-title {
+      font-family: 'Special Elite', monospace;
+      font-size: 20px;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .manifest-time {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .manifest-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 10px 8px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .manifest-stat-val {
+      font-family: 'Special Elite', monospace;
+      font-size: 16px;
+      color: var(--gold-bright);
+    }
+    .manifest-stat-lbl {
+      font-size: 9.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 2px;
+    }
+    .manifest-tier-line {
+      font-size: 11.5px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .launchpad-links-scroll {
+      max-height: 310px;
+      overflow-y: auto;
+      margin-top: 12px;
+      padding-right: 2px;
+    }
+
 
     /* Right-hand inline preview pane */
     .gm-preview-pane { display: flex; flex-direction: column; gap: 8px; perspective: 1200px; }
@@ -482,6 +613,7 @@
 
     @media (max-width: 860px) {
       .gm-workspace { grid-template-columns: 1fr; }
+      .gm-footer-grid { grid-template-columns: 1fr; gap: 10px; }
       .prompt-list { max-height: 300px; }
     }
 
@@ -534,7 +666,12 @@
       <button type="button" id="backToGmBtn" class="gm-back-btn">← Back to GM Terminal</button>
     </div>
 
-    <div id="gmView" class="gm-panel hidden">
+    <div id="gmView" class="gm-flip-stage hidden">
+      <div id="gmFlipInner" class="gm-flip-inner">
+
+        <!-- FRONT FACE: DOSSIER TERMINAL -->
+        <div id="gmTerminalFace" class="gm-panel gm-face gm-face-front">
+
       <div class="gm-top-bar">
         <div>
           <h2 class="front-title" style="margin-bottom:4px;">GM Dossier Terminal</h2>
@@ -635,21 +772,45 @@
 
       </div>
 
-      <div id="gmValidationMsg" class="gm-validation-msg hidden"></div>
+          <div id="gmValidationMsg" class="gm-validation-msg hidden"></div>
 
-      <div class="gm-actions">
-        <button type="button" id="generateBtn" class="btn">Generate Dossier URLs</button>
-        <button type="button" id="openAllBtn" class="btn btn-outline hidden">Open All in Tabs</button>
-      </div>
+          <div class="gm-footer-grid">
+            <button type="button" id="enterLaunchpadBtn" class="btn btn-outline">Enter Dossier Launchpad</button>
+            <button type="button" id="confirmMarketBtn" class="btn">Confirm Market Settings and Operatives</button>
+          </div>
+        </div>
 
-      <div id="outputBox" class="output-box hidden">
-        <p class="output-note">
-          Assignments below are randomized and unlabeled so you remain unspoiled. Copy each link into your draw tool or send one per guest.
-        </p>
-        <div id="linksContainer"></div>
-        <button type="button" id="copyAllBtn" class="btn btn-outline" style="width:100%; margin-top:10px;">Copy All URLs to Clipboard</button>
+        <!-- BACK FACE: DOSSIER LAUNCHPAD -->
+        <div id="gmLaunchpadFace" class="gm-panel gm-face gm-face-back face-inactive">
+          <div class="gm-top-bar">
+            <div>
+              <h2 class="front-title" style="margin-bottom:4px;">Dossier Launchpad</h2>
+              <p class="front-sub" style="font-size:12px;">Review confirmed operations, manage game sessions, and deploy operative links.</p>
+            </div>
+            <button type="button" id="returnTerminalBtn" class="mini-btn">← Return to Terminal</button>
+          </div>
+
+          <div class="gm-workspace" style="margin-bottom:0;">
+            <div class="gm-list-pane">
+              <div class="gm-pane-header">
+                <span class="gm-preview-label">Confirmed Games</span>
+              </div>
+              <div id="confirmedGamesList" class="prompt-list"></div>
+            </div>
+
+            <div class="gm-list-pane">
+              <div class="gm-pane-header">
+                <span class="gm-preview-label">Deployment Brief</span>
+              </div>
+              <div id="launchpadManifestPane"></div>
+            </div>
+          </div>
+
+        </div>
+
       </div>
     </div>
+
 
     <div id="dossierView" class="dossier-wrapper hidden">
       <div class="card-face card-front">
@@ -731,6 +892,7 @@
     const TIER_WEIGHT = { "Tier: Jackpot": 6.5, "Tier: Contender": 3.0, "Tier: Utility": 2.0, "Tier: Wildcard": 1.0 };
     let state = loadState();
     let selectedIdx = 0;
+    let selectedGameIdx = 0;
     let isEditingSelected = false;
     let sortField = null;
     let sortDir = 'asc';
@@ -743,6 +905,8 @@
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved && Array.isArray(saved.prompts)) {
           if (!saved.theme) saved.theme = 'obsidian';
+          if (!Array.isArray(saved.confirmedGames)) saved.confirmedGames = [];
+          if (!saved.nextGameNumber) saved.nextGameNumber = saved.confirmedGames.length + 1;
           return saved;
         }
       } catch (e) {}
@@ -750,9 +914,12 @@
         players: 10,
         buyIn: 30,
         theme: 'obsidian',
+        confirmedGames: [],
+        nextGameNumber: 1,
         prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS))
       };
     }
+
 
     function applyCardTheme(el, themeName) {
       if (!el) return;
@@ -1293,11 +1460,410 @@
       document.getElementById('promptDesc').textContent = data.d;
     }
 
+    function formatGameTimestamp(dateObj) {
+      return dateObj.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+
+    function getTierBreakdownSummary(items) {
+      const counts = { J: 0, C: 0, U: 0, W: 0 };
+      items.forEach(p => {
+        if (p.tier.includes('Jackpot')) counts.J++;
+        else if (p.tier.includes('Contender')) counts.C++;
+        else if (p.tier.includes('Utility')) counts.U++;
+        else counts.W++;
+      });
+      return `${counts.J}J / ${counts.C}C / ${counts.U}U / ${counts.W}W`;
+    }
+
+    function confirmMarketAndOperatives() {
+      const msgEl = document.getElementById('gmValidationMsg');
+      const targetPlayers = Math.round(Number(document.getElementById('playerCountInput').value) || 0);
+      const buyIn = Math.round(Number(document.getElementById('buyInInput').value) || 0);
+      const targetPot = targetPlayers * buyIn;
+
+      const activeItems = state.prompts.filter(p => p.active);
+      const selectedCount = activeItems.length;
+      const allocatedPot = activeItems.reduce((sum, p) => sum + (Math.round(Number(p.price)) || 0), 0);
+
+      const errors = [];
+
+      if (isEditingSelected) {
+        errors.push('Finish editing the active card (click Confirm) before confirming market settings.');
+      }
+      if (targetPlayers < 2 || buyIn <= 0) {
+        errors.push('Set at least 2 Target Players and a Buy-In greater than $0.');
+      }
+      if (selectedCount !== targetPlayers) {
+        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}).`);
+      }
+      if (allocatedPot !== targetPot) {
+        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance Pot.`);
+      }
+      const hasIncompleteCard = activeItems.some(
+        p => !(p.title || '').trim() || !(p.desc || '').trim() || (Math.round(Number(p.price)) || 0) <= 0
+      );
+      if (hasIncompleteCard) {
+        errors.push('Every selected prompt must have a title, description, and a price of at least $1.');
+      }
+
+      if (errors.length > 0) {
+        msgEl.innerHTML = '<strong>Cannot confirm market settings yet:</strong><br>' + errors.join('<br>');
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      msgEl.classList.add('hidden');
+      msgEl.innerHTML = '';
+
+      const gameNum = state.nextGameNumber || (state.confirmedGames.length + 1);
+      state.nextGameNumber = gameNum + 1;
+
+      const newGame = {
+        id: 'game_' + Date.now(),
+        name: 'Game ' + gameNum,
+        timestamp: formatGameTimestamp(new Date()),
+        players: targetPlayers,
+        buyIn: buyIn,
+        pot: targetPot,
+        theme: state.theme || 'obsidian',
+        tierSummary: getTierBreakdownSummary(activeItems),
+        operatives: activeItems.map(item => ({
+          tier: item.tier,
+          price: Math.round(Number(item.price)) || 0,
+          title: item.title,
+          desc: item.desc
+        })),
+        generatedUrls: null // Will be locked once generated in Step 3
+      };
+
+      state.confirmedGames.unshift(newGame);
+      selectedGameIdx = 0;
+      saveState(false);
+      renderLaunchpad();
+      setGmFace(true);
+    }
+
+    function renderLaunchpad() {
+      const listEl = document.getElementById('confirmedGamesList');
+      if (!listEl) return;
+
+      if (selectedGameIdx >= state.confirmedGames.length) {
+        selectedGameIdx = Math.max(0, state.confirmedGames.length - 1);
+      }
+
+      listEl.innerHTML = '';
+
+      if (state.confirmedGames.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding: 20px 14px; text-align: center; color: var(--muted); font-size: 12.5px; border: 1px dashed var(--card-border); border-radius: 8px; line-height: 1.5;';
+        empty.textContent = 'No confirmed games yet. Return to the Terminal and click "Confirm Market Settings and Operatives" to log a game session.';
+        listEl.appendChild(empty);
+        if (typeof renderLaunchpadManifest === 'function') renderLaunchpadManifest();
+        return;
+      }
+
+      state.confirmedGames.forEach((game, idx) => {
+        const row = document.createElement('div');
+        row.className = 'prompt-row-btn' + (idx === selectedGameIdx ? ' selected' : '');
+        row.style.alignItems = 'flex-start';
+
+        const main = document.createElement('div');
+        main.className = 'row-main';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'game-row-title-input';
+        nameInput.value = game.name;
+        nameInput.placeholder = 'Game Name';
+        nameInput.addEventListener('click', (e) => e.stopPropagation());
+        nameInput.addEventListener('input', () => {
+          game.name = nameInput.value;
+          saveState(false);
+          if (typeof renderLaunchpadManifest === 'function') renderLaunchpadManifest();
+        });
+
+        const timeEl = document.createElement('div');
+        timeEl.className = 'game-row-sub';
+        timeEl.textContent = 'Confirmed: ' + game.timestamp;
+
+        const statsEl = document.createElement('div');
+        statsEl.className = 'game-row-stats';
+        statsEl.textContent = `${game.players} Players • $${game.pot} Pot • ${game.tierSummary}`;
+
+        main.appendChild(nameInput);
+        main.appendChild(timeEl);
+        main.appendChild(statsEl);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'mini-btn danger';
+        delBtn.textContent = '×';
+        delBtn.title = 'Delete Game Session';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const ok = window.confirm(`Delete "${game.name || 'this game'}" and its saved dossier links?`);
+          if (!ok) return;
+          state.confirmedGames.splice(idx, 1);
+          saveState(false);
+          renderLaunchpad();
+        });
+
+        row.addEventListener('click', () => {
+          selectedGameIdx = idx;
+          renderLaunchpad();
+        });
+
+        row.appendChild(main);
+        row.appendChild(delBtn);
+        listEl.appendChild(row);
+      });
+
+      if (typeof renderLaunchpadManifest === 'function') renderLaunchpadManifest();
+    }
+
+    
+    function generateUrlsForGame(game) {
+      if (!game || !Array.isArray(game.operatives) || game.operatives.length === 0) return;
+      // Do not overwrite if already generated and locked
+      if (Array.isArray(game.generatedUrls) && game.generatedUrls.length > 0) return;
+
+      const shuffled = game.operatives.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      const baseUrl = window.location.href.split('#')[0];
+
+      game.generatedUrls = shuffled.map(item => {
+        const payload = {
+          id: randomFileId(),
+          t: item.tier,
+          b: '$' + (Math.round(Number(item.price)) || 0),
+          p: item.title,
+          d: item.desc,
+          th: game.theme || 'obsidian'
+        };
+        const hashStr = encodePayload(payload);
+        return {
+          fullUrl: baseUrl + '#' + hashStr,
+          shortHash: '#' + hashStr.slice(0, 10) + '…' + hashStr.slice(-6)
+        };
+      });
+
+      saveState(false);
+      renderLaunchpadManifest();
+    }
+
+    function renderLaunchpadManifest() {
+      const pane = document.getElementById('launchpadManifestPane');
+      if (!pane) return;
+
+      const game = state.confirmedGames[selectedGameIdx];
+      if (!game) {
+        pane.innerHTML = `
+          <div class="manifest-box" style="text-align:center; color:var(--muted); font-size:12.5px; padding:32px 18px;">
+            Select or confirm a game on the left to inspect its official manifest and deploy operative links.
+          </div>
+        `;
+        return;
+      }
+
+      const themeLabels = {
+        obsidian: 'Obsidian Dossier',
+        manila: 'Manila Envelope',
+        ivory: 'Ivory Velvet',
+        declassified: 'Declassified Paper'
+      };
+      const themeLabel = themeLabels[game.theme] || 'Obsidian Dossier';
+      const hasUrls = Array.isArray(game.generatedUrls) && game.generatedUrls.length > 0;
+
+      pane.innerHTML = `
+        <div class="manifest-box">
+          <div class="manifest-header">
+            <div class="manifest-kicker">Official Operation Manifest</div>
+            <div class="manifest-title" id="manifestGameTitle"></div>
+            <div class="manifest-time">Confirmed: ${game.timestamp}</div>
+          </div>
+
+          <div class="manifest-grid">
+            <div>
+              <div class="manifest-stat-val">${game.players}</div>
+              <div class="manifest-stat-lbl">Operatives</div>
+            </div>
+            <div>
+              <div class="manifest-stat-val">$${game.buyIn}</div>
+              <div class="manifest-stat-lbl">Buy-In</div>
+            </div>
+            <div>
+              <div class="manifest-stat-val">$${game.pot}</div>
+              <div class="manifest-stat-lbl">Total Pot</div>
+            </div>
+          </div>
+
+          <div class="manifest-tier-line">
+            <span style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;"><strong>Tiers:</strong> <span id="manifestTierBadges" style="display:inline-flex; gap:4px; flex-wrap:wrap;"></span></span>
+            <span style="color:var(--gold); flex-shrink:0;">${themeLabel}</span>
+          </div>
+
+          <div id="manifestActionArea"></div>
+          <div id="manifestLinksArea"></div>
+        </div>
+      `;
+
+      document.getElementById('manifestGameTitle').textContent = game.name || 'Untitled Operation';
+
+      const badgesWrap = document.getElementById('manifestTierBadges');
+      if (badgesWrap) {
+        const parts = (game.tierSummary || '').split('/').map(s => s.trim()).filter(Boolean);
+        parts.forEach(part => {
+          const pill = document.createElement('span');
+          pill.className = 'row-meta';
+          pill.style.marginTop = '0';
+          if (part.endsWith('J')) pill.classList.add('tier-jackpot');
+          else if (part.endsWith('C')) pill.classList.add('tier-contender');
+          else if (part.endsWith('U')) pill.classList.add('tier-utility');
+          else pill.classList.add('tier-wildcard');
+          pill.textContent = part;
+          badgesWrap.appendChild(pill);
+        });
+      }
+
+
+      const actionArea = document.getElementById('manifestActionArea');
+      const linksArea = document.getElementById('manifestLinksArea');
+
+      if (!hasUrls) {
+        const genBtn = document.createElement('button');
+        genBtn.type = 'button';
+        genBtn.className = 'btn';
+        genBtn.style.width = '100%';
+        genBtn.textContent = 'Generate Dossier URLs';
+        genBtn.addEventListener('click', () => generateUrlsForGame(game));
+        actionArea.appendChild(genBtn);
+      } else {
+        const btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
+
+        const openAllBtn = document.createElement('button');
+        openAllBtn.type = 'button';
+        openAllBtn.className = 'btn btn-outline';
+        openAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
+        openAllBtn.textContent = 'Open All in Tabs';
+        openAllBtn.addEventListener('click', () => {
+          let blocked = false;
+          game.generatedUrls.forEach(entry => {
+            const win = window.open(entry.fullUrl, '_blank', 'noopener,noreferrer');
+            if (!win || win.closed || typeof win.closed === 'undefined') {
+              blocked = true;
+            }
+          });
+          if (blocked) {
+            const orig = openAllBtn.textContent;
+            openAllBtn.textContent = 'Allow Pop-ups in Address Bar!';
+            setTimeout(() => { openAllBtn.textContent = orig; }, 3200);
+          }
+        });
+
+        const copyAllBtn = document.createElement('button');
+        copyAllBtn.type = 'button';
+        copyAllBtn.className = 'btn';
+        copyAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
+        copyAllBtn.textContent = 'Copy All URLs';
+        copyAllBtn.addEventListener('click', () => {
+          const allText = game.generatedUrls.map(e => e.fullUrl).join('\n');
+          navigator.clipboard.writeText(allText);
+          copyAllBtn.textContent = 'All ' + game.generatedUrls.length + ' Copied!';
+          setTimeout(() => { copyAllBtn.textContent = 'Copy All URLs'; }, 2000);
+        });
+
+        btnRow.appendChild(openAllBtn);
+        btnRow.appendChild(copyAllBtn);
+        actionArea.appendChild(btnRow);
+
+        const note = document.createElement('p');
+        note.className = 'output-note';
+        note.style.marginTop = '10px';
+        note.textContent = 'Links below are locked to this operation and randomized so you remain unspoiled.';
+        linksArea.appendChild(note);
+
+        const scrollWrap = document.createElement('div');
+        scrollWrap.className = 'launchpad-links-scroll';
+
+        game.generatedUrls.forEach((entry, i) => {
+          const row = document.createElement('div');
+          row.className = 'link-item';
+
+          const label = document.createElement('span');
+          label.className = 'link-text';
+          label.innerHTML = 'Operative #' + (i + 1) + ' <span class="link-hash-muted">— …' + entry.shortHash + '</span>';
+
+          const btnGroup = document.createElement('div');
+          btnGroup.className = 'link-btn-group';
+
+          const openLink = document.createElement('a');
+          openLink.href = entry.fullUrl;
+          openLink.target = '_blank';
+          openLink.rel = 'noopener noreferrer';
+          openLink.className = 'open-btn';
+          openLink.textContent = 'Open';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'copy-btn';
+          copyBtn.textContent = 'Copy';
+          copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(entry.fullUrl);
+            copyBtn.textContent = 'Copied';
+            copyBtn.classList.add('copied');
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy';
+              copyBtn.classList.remove('copied');
+            }, 1800);
+          });
+
+          btnGroup.appendChild(openLink);
+          btnGroup.appendChild(copyBtn);
+          row.appendChild(label);
+          row.appendChild(btnGroup);
+          scrollWrap.appendChild(row);
+        });
+
+        linksArea.appendChild(scrollWrap);
+      }
+    }
+
+    
+    function setGmFace(showLaunchpad) {
+      const flipInner = document.getElementById('gmFlipInner');
+      const frontFace = document.getElementById('gmTerminalFace');
+      const backFace = document.getElementById('gmLaunchpadFace');
+      if (!flipInner) return;
+
+      if (showLaunchpad) {
+        flipInner.classList.add('show-launchpad');
+        frontFace.classList.add('face-inactive');
+        backFace.classList.remove('face-inactive');
+      } else {
+        flipInner.classList.remove('show-launchpad');
+        backFace.classList.add('face-inactive');
+        frontFace.classList.remove('face-inactive');
+      }
+    }
+
+    
     function showGmTerminal() {
       document.getElementById('mainContainer').classList.add('wide');
       document.getElementById('gmBackBar').classList.add('hidden');
       document.getElementById('dossierView').classList.add('hidden');
       document.getElementById('gmView').classList.remove('hidden');
+      setGmFace(false);
       renderGMList();
     }
 
@@ -1401,7 +1967,7 @@
       if (!ok) return;
 
       localStorage.removeItem(STORAGE_KEY);
-      state = { players: 10, buyIn: 30, theme: 'obsidian', prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
+      state = { players: 10, buyIn: 30, theme: 'obsidian', confirmedGames: [], nextGameNumber: 1, prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
       selectedIdx = 0;
       isEditingSelected = false;
       sortField = null;
@@ -1417,7 +1983,15 @@
 
       renderGMList();
     });
-    document.getElementById('generateBtn').addEventListener('click', generateBlindLinks);
+    document.getElementById('enterLaunchpadBtn').addEventListener('click', () => {
+      renderLaunchpad();
+      setGmFace(true);
+    });
+    document.getElementById('returnTerminalBtn').addEventListener('click', () => {
+      setGmFace(false);
+    });
+    document.getElementById('confirmMarketBtn').addEventListener('click', confirmMarketAndOperatives);
+
     document.getElementById('backToGmBtn').addEventListener('click', showGmTerminal);
     document.getElementById('dossierView').addEventListener('click', () => {
       document.getElementById('dossierView').classList.toggle('revealed');
