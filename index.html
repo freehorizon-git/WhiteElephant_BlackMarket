@@ -1708,8 +1708,8 @@
           </div>
 
           <div class="manifest-tier-line">
-            <span><strong>Tiers:</strong> ${game.tierSummary}</span>
-            <span style="color:var(--gold);">${themeLabel}</span>
+            <span style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;"><strong>Tiers:</strong> <span id="manifestTierBadges" style="display:inline-flex; gap:4px; flex-wrap:wrap;"></span></span>
+            <span style="color:var(--gold); flex-shrink:0;">${themeLabel}</span>
           </div>
 
           <div id="manifestActionArea"></div>
@@ -1718,6 +1718,23 @@
       `;
 
       document.getElementById('manifestGameTitle').textContent = game.name || 'Untitled Operation';
+
+      const badgesWrap = document.getElementById('manifestTierBadges');
+      if (badgesWrap) {
+        const parts = (game.tierSummary || '').split('/').map(s => s.trim()).filter(Boolean);
+        parts.forEach(part => {
+          const pill = document.createElement('span');
+          pill.className = 'row-meta';
+          pill.style.marginTop = '0';
+          if (part.endsWith('J')) pill.classList.add('tier-jackpot');
+          else if (part.endsWith('C')) pill.classList.add('tier-contender');
+          else if (part.endsWith('U')) pill.classList.add('tier-utility');
+          else pill.classList.add('tier-wildcard');
+          pill.textContent = part;
+          badgesWrap.appendChild(pill);
+        });
+      }
+
 
       const actionArea = document.getElementById('manifestActionArea');
       const linksArea = document.getElementById('manifestLinksArea');
