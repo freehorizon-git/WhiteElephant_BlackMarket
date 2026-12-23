@@ -464,7 +464,7 @@
           <div class="gm-preview-toolbar">
             <span class="gm-preview-label">Live Dossier Preview</span>
             <div style="display:flex; gap:6px;">
-              <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit</button>
+              <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit Card</button>
               <button type="button" id="gmDeleteCardBtn" class="mini-btn danger hidden">Delete</button>
             </div>
           </div>
@@ -864,7 +864,7 @@
       wrapperEl.classList.toggle('editing', isEditingSelected);
       if (isEditingSelected) wrapperEl.classList.add('revealed');
 
-      editBtn.textContent = isEditingSelected ? 'Confirm' : 'Edit';
+      editBtn.textContent = isEditingSelected ? 'Confirm' : 'Edit Card';
       editBtn.className = isEditingSelected ? 'mini-btn confirm' : 'mini-btn';
 
       if (item.custom) delBtn.classList.remove('hidden');
