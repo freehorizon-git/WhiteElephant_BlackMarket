@@ -248,7 +248,9 @@
     .mini-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
     .mini-btn.danger:hover { border-color: var(--crimson); color: #ff8787; }
 
-        .gm-workspace { display: grid; grid-template-columns: 1fr 410px; gap: 18px; align-items: start; margin-bottom: 16px; }
+    .gm-workspace { display: grid; grid-template-columns: 1fr 410px; gap: 18px; align-items: start; margin-bottom: 16px; }
+    .gm-list-pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .gm-pane-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; }
     .prompt-list { max-height: 580px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
 
     .prompt-row-btn {
@@ -273,8 +275,9 @@
     .row-val { font-family: 'Special Elite', monospace; font-size: 16px; color: var(--gold-bright); flex-shrink: 0; }
 
     /* Right-hand inline preview pane */
-    .gm-preview-pane { display: flex; flex-direction: column; gap: 10px; }
-    .gm-preview-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .gm-preview-pane { display: flex; flex-direction: column; gap: 8px; perspective: 1200px; }
+    .gm-preview-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; }
+    .gm-preview-subbar { display: flex; justify-content: flex-end; align-items: center; }
     .gm-preview-label { font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); }
     .mini-btn.confirm { border-color: var(--green); color: var(--green); background: rgba(64, 192, 87, 0.12); }
 
@@ -404,26 +407,28 @@
         </div>
       </div>
 
-      <div class="save-bar">
-        <span id="saveStatus">Auto-saved locally</span>
-        <div style="display:flex; gap:6px;">
-          <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
-          <button type="button" id="saveNowBtn" class="mini-btn">Save</button>
-          <button type="button" id="resetBtn" class="mini-btn danger">Reset</button>
-        </div>
-      </div>
-
       <div class="gm-workspace">
-        <div id="promptList" class="prompt-list"></div>
+        <div class="gm-list-pane">
+          <div class="gm-pane-header">
+            <span id="saveStatus" style="font-size:11px; color:var(--muted);">Auto-saved locally</span>
+            <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
+          </div>
+          <div id="promptList" class="prompt-list"></div>
+        </div>
 
-               <div class="gm-preview-pane">
+        <div class="gm-preview-pane">
           <div class="gm-preview-toolbar">
             <span class="gm-preview-label">Live Dossier Preview</span>
             <div style="display:flex; gap:6px;">
-              <button type="button" id="gmFlipCardBtn" class="mini-btn">Flip Card</button>
               <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit</button>
               <button type="button" id="gmDeleteCardBtn" class="mini-btn danger hidden">Delete</button>
+              <button type="button" id="saveNowBtn" class="mini-btn">Save</button>
+              <button type="button" id="resetBtn" class="mini-btn danger">Reset</button>
             </div>
+          </div>
+
+          <div class="gm-preview-subbar">
+            <button type="button" id="gmFlipCardBtn" class="mini-btn">Flip Card</button>
           </div>
 
           <div id="gmPreviewWrapper" class="gm-inline-wrapper revealed">
