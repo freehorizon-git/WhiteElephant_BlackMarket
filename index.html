@@ -248,6 +248,46 @@
     .mini-btn.danger:hover { border-color: var(--crimson); color: #ff8787; }
 
     .gm-workspace { display: grid; grid-template-columns: 1fr 410px; gap: 18px; align-items: start; margin-bottom: 36px; }
+    /* 3D Terminal <-> Launchpad Flip Shell */
+    .gm-flip-stage {
+      perspective: 1800px;
+      width: 100%;
+    }
+    .gm-flip-inner {
+      display: grid;
+      width: 100%;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .gm-flip-inner.show-launchpad {
+      transform: rotateY(180deg);
+    }
+    .gm-face {
+      grid-area: 1 / 1;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      min-width: 0;
+    }
+    .gm-face-back {
+      transform: rotateY(180deg);
+    }
+    .gm-face.face-inactive {
+      pointer-events: none;
+    }
+
+    /* Dual-column footer buttons aligned with the 2 columns above */
+    .gm-footer-grid {
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      gap: 18px;
+      align-items: stretch;
+    }
+    .gm-footer-grid .btn {
+      width: 100%;
+      min-width: 0;
+      padding: 12px 14px;
+    }
+
     .gm-list-pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     .gm-pane-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; }
     .prompt-list { max-height: 580px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
@@ -482,6 +522,7 @@
 
     @media (max-width: 860px) {
       .gm-workspace { grid-template-columns: 1fr; }
+      .gm-footer-grid { grid-template-columns: 1fr; gap: 10px; }
       .prompt-list { max-height: 300px; }
     }
 
@@ -534,7 +575,12 @@
       <button type="button" id="backToGmBtn" class="gm-back-btn">← Back to GM Terminal</button>
     </div>
 
-    <div id="gmView" class="gm-panel hidden">
+    <div id="gmView" class="gm-flip-stage hidden">
+      <div id="gmFlipInner" class="gm-flip-inner">
+
+        <!-- FRONT FACE: DOSSIER TERMINAL -->
+        <div id="gmTerminalFace" class="gm-panel gm-face gm-face-front">
+
       <div class="gm-top-bar">
         <div>
           <h2 class="front-title" style="margin-bottom:4px;">GM Dossier Terminal</h2>
@@ -635,21 +681,41 @@
 
       </div>
 
-      <div id="gmValidationMsg" class="gm-validation-msg hidden"></div>
+          <div id="gmValidationMsg" class="gm-validation-msg hidden"></div>
 
-      <div class="gm-actions">
-        <button type="button" id="generateBtn" class="btn">Generate Dossier URLs</button>
-        <button type="button" id="openAllBtn" class="btn btn-outline hidden">Open All in Tabs</button>
-      </div>
+          <div class="gm-footer-grid">
+            <button type="button" id="enterLaunchpadBtn" class="btn btn-outline">Enter Dossier Launchpad</button>
+            <button type="button" id="confirmMarketBtn" class="btn">Confirm Market Settings and Operatives</button>
+          </div>
+        </div>
 
-      <div id="outputBox" class="output-box hidden">
-        <p class="output-note">
-          Assignments below are randomized and unlabeled so you remain unspoiled. Copy each link into your draw tool or send one per guest.
-        </p>
-        <div id="linksContainer"></div>
-        <button type="button" id="copyAllBtn" class="btn btn-outline" style="width:100%; margin-top:10px;">Copy All URLs to Clipboard</button>
+        <!-- BACK FACE: DOSSIER LAUNCHPAD -->
+        <div id="gmLaunchpadFace" class="gm-panel gm-face gm-face-back face-inactive">
+          <div class="gm-top-bar">
+            <div>
+              <h2 class="front-title" style="margin-bottom:4px;">Dossier Launchpad</h2>
+              <p class="front-sub" style="font-size:12px;">Review confirmed operations, manage game sessions, and deploy operative links.</p>
+            </div>
+            <button type="button" id="returnTerminalBtn" class="mini-btn">← Return to Terminal</button>
+          </div>
+
+          <div class="gm-workspace" style="margin-bottom:0;">
+            <div class="gm-list-pane">
+              <div class="gm-pane-header">
+                <span class="gm-preview-label">Confirmed Games</span>
+              </div>
+              <div id="confirmedGamesList" class="prompt-list"></div>
+            </div>
+
+            <div class="gm-preview-pane" id="launchpadManifestPane">
+              <!-- Step 3 will populate the Official Game Manifest & URL Generator here -->
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
+
 
     <div id="dossierView" class="dossier-wrapper hidden">
       <div class="card-face card-front">
@@ -1293,6 +1359,24 @@
       document.getElementById('promptDesc').textContent = data.d;
     }
 
+    function setGmFace(showLaunchpad) {
+      const flipInner = document.getElementById('gmFlipInner');
+      const frontFace = document.getElementById('gmTerminalFace');
+      const backFace = document.getElementById('gmLaunchpadFace');
+      if (!flipInner) return;
+
+      if (showLaunchpad) {
+        flipInner.classList.add('show-launchpad');
+        frontFace.classList.add('face-inactive');
+        backFace.classList.remove('face-inactive');
+      } else {
+        flipInner.classList.remove('show-launchpad');
+        backFace.classList.add('face-inactive');
+        frontFace.classList.remove('face-inactive');
+      }
+    }
+
+    
     function showGmTerminal() {
       document.getElementById('mainContainer').classList.add('wide');
       document.getElementById('gmBackBar').classList.add('hidden');
@@ -1417,7 +1501,16 @@
 
       renderGMList();
     });
-    document.getElementById('generateBtn').addEventListener('click', generateBlindLinks);
+    document.getElementById('enterLaunchpadBtn').addEventListener('click', () => {
+      setGmFace(true);
+    });
+    document.getElementById('returnTerminalBtn').addEventListener('click', () => {
+      setGmFace(false);
+    });
+    document.getElementById('confirmMarketBtn').addEventListener('click', () => {
+      // Temporary Step 1 flip check; Step 2 will add full validation + game creation here
+      setGmFace(true);
+    });
     document.getElementById('backToGmBtn').addEventListener('click', showGmTerminal);
     document.getElementById('dossierView').addEventListener('click', () => {
       document.getElementById('dossierView').classList.toggle('revealed');
