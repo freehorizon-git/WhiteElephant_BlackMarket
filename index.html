@@ -1981,9 +1981,12 @@
       pane.innerHTML = `
         <div class="manifest-box">
           <div class="manifest-header">
-            <div class="manifest-kicker">Official Operation Manifest</div>
-            <div class="manifest-title" id="manifestGameTitle"></div>
-            <div class="manifest-time">Confirmed: ${game.timestamp}</div>
+            </div>
+              <div class="manifest-kicker">Official Operation Manifest</div>
+              <div class="manifest-title" id="manifestGameTitle"></div>
+              <div class="manifest-time">Confirmed: ${game.timestamp}</div>
+            </div>
+            <div id="manifestArchiveSlot"></div>
           </div>
 
           <div class="manifest-grid">
@@ -2014,6 +2017,21 @@
 
       document.getElementById('manifestGameTitle').textContent = game.name || 'Untitled Operation';
 
+      const archiveSlot = document.getElementById('manifestArchiveSlot');
+      if (archiveSlot && !isArchived) {
+        const archiveBtn = document.createElement('button');
+        archiveBtn.type = 'button';
+        archiveBtn.className = 'mini-btn danger';
+        archiveBtn.textContent = 'Archive Game';
+        archiveBtn.addEventListener('click', () => {
+          if (!window.confirm('Archive this operation permanently? All fields and links will be locked.')) return;
+          game.isArchived = true;
+          saveState(false);
+          renderLaunchpad();
+        });
+        archiveSlot.appendChild(archiveBtn);
+      }
+      
       const badgesWrap = document.getElementById('manifestTierBadges');
       if (badgesWrap) {
         const parts = (game.tierSummary || '').split('/').map(s => s.trim()).filter(Boolean);
@@ -2033,6 +2051,7 @@
       // Populate Buy-In Collection, Reimbursement Progress & End-Game/Venmo Controls
       const ledgerBar = document.getElementById('paymentLedgerBar');
       const isGameEnded = !!game.isEnded;
+      const isArchived = !!game.isArchived;
       const reimbursedCount = hasUrls ? game.generatedUrls.filter(u => u.reimbursed).length : 0;
       const reimbursedAmount = hasUrls
         ? game.generatedUrls.reduce((sum, u) => sum + (u.reimbursed ? (Math.round(Number(u.reimburseAmount)) || 0) : 0), 0)
@@ -2046,12 +2065,30 @@
       progressSpan.innerHTML = `Buy-Ins Collected: <strong>$${collectedAmount} / $${game.pot}</strong> (${paidCount}/${game.players})`;
       progressWrap.appendChild(progressSpan);
 
-      if (hasUrls && isGameEnded) {
-        const reimbSpan = document.createElement('span');
-        reimbSpan.className = 'payment-progress';
-        reimbSpan.style.color = 'var(--muted)';
-        reimbSpan.innerHTML = `Reimbursed: <strong style="color:var(--gold-bright);">$${reimbursedAmount} / $${game.pot}</strong> (${reimbursedCount}/${game.players})`;
-        progressWrap.appendChild(reimbSpan);
+      if (hasUrls && !isArchived && !isGameEnded) {
+        const endGameBtn = document.createElement('button');
+        endGameBtn.type = 'button';
+        endGameBtn.className = 'mini-btn danger';
+        endGameBtn.textContent = '🏁 End Game & Reveal Payouts';
+        endGameBtn.addEventListener('click', () => {
+          if (!window.confirm('End this game and permanently reveal all reimbursement payouts?')) return;
+          game.isEnded = true;
+          saveState(false);
+          renderLaunchpadManifest();
+        });
+        ledgerActions.appendChild(endGameBtn);
+      } else if (hasUrls && isGameEnded) {
+        const endedBadge = document.createElement('span');
+        endedBadge.style.cssText = 'font-family:"Special Elite",monospace; font-size:10.5px; color:var(--green); border:1px solid rgba(64,192,87,0.4); background:rgba(64,192,87,0.1); padding:4px 8px; border-radius:4px;';
+        endedBadge.textContent = '✓ Game Ended • Payouts Unlocked';
+        ledgerActions.appendChild(endedBadge);
+      }
+
+      if (isArchived) {
+        const archBadge = document.createElement('span');
+        archBadge.className = 'archived-pill';
+        archBadge.textContent = 'Archived';
+        ledgerActions.appendChild(archBadge);
       }
 
       ledgerBar.appendChild(progressWrap);
@@ -2106,25 +2143,27 @@
       if (!hasUrls) {
         const genBtn = document.createElement('button');
         genBtn.type = 'button';
-        genBtn.className = 'btn';
+        genBtn.className = 'btn' + (isArchived ? ' btn-disabled' : '');
+        genBtn.disabled = isArchived;
+        genBtn.textContent = isArchived ? 'Operation Archived' : 'Generate Dossier URLs';
         genBtn.style.width = '100%';
-        genBtn.textContent = 'Generate Dossier URLs';
         genBtn.addEventListener('click', () => generateUrlsForGame(game));
         actionArea.appendChild(genBtn);
       } else {
         const allGuestsConfirmed = game.generatedUrls.every(u => !!u.guestConfirmed);
+        const canUseBulk = allGuestsConfirmed && !isArchived;
 
         const btnRow = document.createElement('div');
         btnRow.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
 
         const openAllBtn = document.createElement('button');
         openAllBtn.type = 'button';
-        openAllBtn.className = 'btn btn-outline' + (allGuestsConfirmed ? '' : ' btn-disabled');
+        openAllBtn.className = 'btn btn-outline' + (canUseBulk ? '' : ' btn-disabled');
         openAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
         openAllBtn.textContent = 'Open All in Tabs';
-        openAllBtn.disabled = !allGuestsConfirmed;
+        openAllBtn.disabled = !canUseBulk;
         openAllBtn.addEventListener('click', () => {
-          if (!allGuestsConfirmed) return;
+          if (!canUseBulk) return;
           let blocked = false;
           game.generatedUrls.forEach(entry => {
             const win = window.open(entry.fullUrl, '_blank', 'noopener,noreferrer');
@@ -2141,12 +2180,12 @@
 
         const copyAllBtn = document.createElement('button');
         copyAllBtn.type = 'button';
-        copyAllBtn.className = 'btn' + (allGuestsConfirmed ? '' : ' btn-disabled');
+        copyAllBtn.className = 'btn' + (canUseBulk ? '' : ' btn-disabled');
         copyAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
         copyAllBtn.textContent = 'Copy All URLs';
-        copyAllBtn.disabled = !allGuestsConfirmed;
+        copyAllBtn.disabled = !canUseBulk;
         copyAllBtn.addEventListener('click', () => {
-          if (!allGuestsConfirmed) return;
+          if (!canUseBulk) return;
           const allText = game.generatedUrls.map(e => e.fullUrl).join('\n');
           navigator.clipboard.writeText(allText);
           copyAllBtn.textContent = 'All ' + game.generatedUrls.length + ' Copied!';
@@ -2184,7 +2223,7 @@
           const btnGroup = document.createElement('div');
           btnGroup.className = 'link-btn-group';
 
-          if (isConfirmed) {
+          if (isConfirmed && !isArchived) {
             const openLink = document.createElement('a');
             openLink.href = entry.fullUrl;
             openLink.target = '_blank';
@@ -2229,7 +2268,7 @@
           const bottomRow = document.createElement('div');
           bottomRow.className = 'op-ledger-bottom';
 
-          if (!isConfirmed && !isGameEnded) {
+          if (!isConfirmed && !isGameEnded && !isArchived) {
             const guestInput = document.createElement('input');
             guestInput.type = 'text';
             guestInput.className = 'guest-name-input';
@@ -2277,13 +2316,14 @@
             bottomRow.appendChild(lockedName);
           }
 
+          const canTogglePaid = isConfirmed && !isArchived;
           const paidBtn = document.createElement('button');
           paidBtn.type = 'button';
-          paidBtn.className = 'paid-toggle-btn' + (entry.paid ? ' is-paid' : '') + (isConfirmed ? '' : ' btn-disabled');
-          paidBtn.disabled = !isConfirmed;
+          paidBtn.className = 'paid-toggle-btn' + (entry.paid ? ' is-paid' : '') + (canTogglePaid ? '' : ' btn-disabled');
+          paidBtn.disabled = !canTogglePaid;
           paidBtn.textContent = entry.paid ? 'Buy-In Paid ✓' : 'Buy-In Unpaid';
           paidBtn.addEventListener('click', () => {
-            if (!isConfirmed) return;
+            if (!canTogglePaid) return;
             entry.paid = !entry.paid;
             saveState(false);
             renderLaunchpadManifest();
@@ -2319,12 +2359,14 @@
             amtReadout.textContent = '$' + (Math.round(Number(entry.reimburseAmount)) || 0);
             amtGroup.appendChild(amtReadout);
 
-            const reimbBtn = document.createElement('button');
-            reimbBtn.type = 'button';
-            reimbBtn.className = 'reimburse-toggle-btn' + (entry.reimbursed ? ' is-reimbursed' : '');
-            reimbBtn.textContent = entry.reimbursed ? 'Reimbursed ✓' : 'Reimbursement Due';
-            reimbBtn.addEventListener('click', () => {
-              entry.reimbursed = !entry.reimbursed;
+          const reimbBtn = document.createElement('button');
+          reimbBtn.type = 'button';
+          reimbBtn.className = 'reimburse-toggle-btn' + (entry.reimbursed ? ' is-reimbursed' : '') + (isArchived ? ' btn-disabled' : '');
+          reimbBtn.disabled = isArchived;
+          reimbBtn.textContent = entry.reimbursed ? 'Reimbursed ✓' : 'Reimbursement Due';
+          reimbBtn.addEventListener('click', () => {
+            if (isArchived) return;
+            entry.reimbursed = !entry.reimbursed;
               saveState(false);
               renderLaunchpadManifest();
             });
