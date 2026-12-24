@@ -2279,9 +2279,11 @@
 
           const paidBtn = document.createElement('button');
           paidBtn.type = 'button';
-          paidBtn.className = 'paid-toggle-btn' + (entry.paid ? ' is-paid' : '');
+          paidBtn.className = 'paid-toggle-btn' + (entry.paid ? ' is-paid' : '') + (isConfirmed ? '' : ' btn-disabled');
+          paidBtn.disabled = !isConfirmed;
           paidBtn.textContent = entry.paid ? 'Buy-In Paid ✓' : 'Buy-In Unpaid';
           paidBtn.addEventListener('click', () => {
+            if (!isConfirmed) return;
             entry.paid = !entry.paid;
             saveState(false);
             renderLaunchpadManifest();
