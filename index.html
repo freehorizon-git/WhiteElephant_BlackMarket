@@ -388,14 +388,17 @@
     .game-row-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
     .game-row-stats { font-size: 11.5px; color: var(--gold-bright); margin-top: 3px; letter-spacing: 0.4px; }
     .game-status-pill {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-family: 'Special Elite', monospace;
       font-size: 9.5px;
+      line-height: 1;
+      height: 18px;
       letter-spacing: 0.8px;
       text-transform: uppercase;
-      padding: 2px 6px;
+      padding: 0 7px;
       border-radius: 4px;
-      margin-top: 5px;
     }
     .game-status-pill.ended {
       color: var(--green);
@@ -1902,12 +1905,12 @@
 
         if (isArchived || isEnded) {
           const badgeRow = document.createElement('div');
-          badgeRow.style.cssText = 'display:flex; gap:5px; flex-wrap:wrap;';
+          badgeRow.style.cssText = 'display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:5px;';
 
           if (isEnded) {
             const endedPill = document.createElement('span');
             endedPill.className = 'game-status-pill ended';
-            endedPill.textContent = '✓ Ended';
+            endedPill.textContent = 'Ended';
             badgeRow.appendChild(endedPill);
           }
           if (isArchived) {
