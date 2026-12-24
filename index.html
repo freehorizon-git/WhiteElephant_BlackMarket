@@ -1788,6 +1788,7 @@
 
       state.confirmedGames.unshift(newGame);
       selectedGameIdx = 0;
+      payoutsRevealed = false;
       saveState(false);
       renderLaunchpad();
       setGmFace(true);
@@ -1861,6 +1862,7 @@
           const ok = window.confirm(`Delete "${game.name || 'this game'}" and its saved dossier links?`);
           if (!ok) return;
           state.confirmedGames.splice(idx, 1);
+          payoutsRevealed = false;
           saveState(false);
           renderLaunchpad();
         });
@@ -2270,6 +2272,7 @@
         frontFace.classList.add('face-inactive');
         backFace.classList.remove('face-inactive');
       } else {
+        payoutsRevealed = false;
         flipInner.classList.remove('show-launchpad');
         backFace.classList.add('face-inactive');
         frontFace.classList.remove('face-inactive');
