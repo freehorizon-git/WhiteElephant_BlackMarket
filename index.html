@@ -1956,6 +1956,9 @@
       const pane = document.getElementById('launchpadManifestPane');
       if (!pane) return;
 
+      const prevScrollEl = pane.querySelector('.launchpad-links-scroll');
+      const savedScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
+
       const game = state.confirmedGames[selectedGameIdx];
       if (!game) {
         pane.innerHTML = `
@@ -2358,6 +2361,7 @@
         });
 
         linksArea.appendChild(scrollWrap);
+        scrollWrap.scrollTop = savedScrollTop;
       }
     }
     
