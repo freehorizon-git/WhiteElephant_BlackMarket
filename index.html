@@ -899,6 +899,20 @@
       <button type="button" id="backToGmBtn" class="gm-back-btn">← Back to GM Terminal</button>
     </div>
 
+    <div id="gmLockView" class="gm-panel hidden" style="max-width:430px; margin:0 auto; text-align:center;">
+      <div class="classified-stamp" style="display:inline-block; margin-bottom:18px;">Restricted Access</div>
+      <div class="front-title" style="margin-bottom:8px;">B.M.R.A. Command Terminal</div>
+      <p class="front-sub" style="margin-bottom:18px;">
+        Operative dossier links require a valid encrypted hash fragment. Enter Game Master clearance code to access terminal controls.
+      </p>
+      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:10px;">
+        <input type="password" id="gmPasscodeInput" class="control-input text-handle" style="width:190px; text-align:center;" placeholder="Clearance Code" />
+        <button type="button" id="gmUnlockBtn" class="btn" style="flex:0 0 auto; min-width:100px; padding:8px 14px;">Unlock</button>
+      </div>
+      <div id="gmLockError" style="font-size:11.5px; color:#ff8787; min-height:16px;"></div>
+    </div>
+
+    
     <div id="gmView" class="gm-flip-stage hidden">
       <div id="gmFlipInner" class="gm-flip-inner">
 
@@ -2517,7 +2531,40 @@
     }
 
     
-    function showGmTerminal() {
+    const GM_PASSCODE_HASH = 'd84ab159ca3690f6e74249e738ee017f9ef1fd57aebd3e0534a0592b7cbf6b80';
+    const GM_AUTH_KEY = 'bm_elephant_gm_unlocked_v1';
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function hasGmClearance() {
+      if (localStorage.getItem(GM_AUTH_KEY) === '1') return true;
+      const params = new URLSearchParams(window.location.search);
+      const candidate = params.get('gm');
+      if (candidate && (await sha256Hex(candidate.trim())) === GM_PASSCODE_HASH) {
+        localStorage.setItem(GM_AUTH_KEY, '1');
+        window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+        return true;
+      }
+      return false;
+    }
+
+    function showGmLockScreen() {
+      document.getElementById('mainContainer').classList.remove('wide');
+      document.getElementById('gmBackBar').classList.add('hidden');
+      document.getElementById('dossierView').classList.add('hidden');
+      document.getElementById('gmView').classList.add('hidden');
+      document.getElementById('gmLockView').classList.remove('hidden');
+    }
+
+    async function showGmTerminal() {
+      if (!(await hasGmClearance())) {
+        showGmLockScreen();
+        return;
+      }
+      document.getElementById('gmLockView').classList.add('hidden');
       document.getElementById('mainContainer').classList.add('wide');
       document.getElementById('gmBackBar').classList.add('hidden');
       document.getElementById('dossierView').classList.add('hidden');
@@ -2528,18 +2575,17 @@
 
     async function route() {
       const rawHash = window.location.hash.replace('#', '').trim();
-      if (!rawHash) {
-        showGmTerminal();
-        return;
+      if (rawHash) {
+        try {
+          const data = await decodePayload(rawHash);
+          if (data && (data.p || typeof data.i === 'number') && data.b) {
+            document.getElementById('gmLockView').classList.add('hidden');
+            renderCard(data, false);
+            return;
+          }
+        } catch (e) {}
       }
-      try {
-        const data = await decodePayload(rawHash);
-        if (data && (data.p || typeof data.i === 'number') && data.b) {
-          renderCard(data, false);
-          return;
-        }
-      } catch (e) {}
-      showGmTerminal();
+      await showGmTerminal();
     }
 
     document.getElementById('playerCountInput').addEventListener('input', () => { updateStats(); saveState(false); });
@@ -2660,6 +2706,23 @@
       document.getElementById('dossierView').classList.toggle('revealed');
     });
 
+    document.getElementById('gmUnlockBtn').addEventListener('click', async () => {
+      const inputEl = document.getElementById('gmPasscodeInput');
+      const errEl = document.getElementById('gmLockError');
+      const hashed = await sha256Hex(inputEl.value.trim());
+      if (hashed === GM_PASSCODE_HASH) {
+        localStorage.setItem(GM_AUTH_KEY, '1');
+        errEl.textContent = '';
+        inputEl.value = '';
+        await showGmTerminal();
+      } else {
+        errEl.textContent = 'Access Denied: Invalid clearance code.';
+      }
+    });
+    document.getElementById('gmPasscodeInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('gmUnlockBtn').click();
+    });
+    
     window.addEventListener('hashchange', route);
     window.addEventListener('DOMContentLoaded', route);
   </script>
