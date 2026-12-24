@@ -1850,6 +1850,7 @@
         nameInput.placeholder = 'Game Name';
         nameInput.addEventListener('click', (e) => e.stopPropagation());
         nameInput.addEventListener('input', () => {
+          if (game.isArchived) return;
           game.name = nameInput.value;
           saveState(false);
           if (typeof renderLaunchpadManifest === 'function') renderLaunchpadManifest();
@@ -1965,14 +1966,10 @@
         return;
       }
 
-      const themeLabels = {
-        obsidian: 'Obsidian Dossier',
-        manila: 'Manila Envelope',
-        ivory: 'Ivory Velvet',
-        declassified: 'Declassified Paper'
-      };
       const themeLabel = themeLabels[game.theme] || 'Obsidian Dossier';
       const hasUrls = Array.isArray(game.generatedUrls) && game.generatedUrls.length > 0;
+      const isGameEnded = !!game.isEnded;
+      const isArchived = !!game.isArchived;
 
       const paidCount = hasUrls ? game.generatedUrls.filter(u => u.paid).length : 0;
       const collectedAmount = paidCount * (game.buyIn || 0);
@@ -1980,8 +1977,8 @@
 
       pane.innerHTML = `
         <div class="manifest-box">
-          <div class="manifest-header">
-            </div>
+          <div class="manifest-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
               <div class="manifest-kicker">Official Operation Manifest</div>
               <div class="manifest-title" id="manifestGameTitle"></div>
               <div class="manifest-time">Confirmed: ${game.timestamp}</div>
@@ -2018,20 +2015,28 @@
       document.getElementById('manifestGameTitle').textContent = game.name || 'Untitled Operation';
 
       const archiveSlot = document.getElementById('manifestArchiveSlot');
-      if (archiveSlot && !isArchived) {
-        const archiveBtn = document.createElement('button');
-        archiveBtn.type = 'button';
-        archiveBtn.className = 'mini-btn danger';
-        archiveBtn.textContent = 'Archive Game';
-        archiveBtn.addEventListener('click', () => {
-          if (!window.confirm('Archive this operation permanently? All fields and links will be locked.')) return;
-          game.isArchived = true;
-          saveState(false);
-          renderLaunchpad();
-        });
-        archiveSlot.appendChild(archiveBtn);
+      if (archiveSlot) {
+        if (!isArchived) {
+          const archiveBtn = document.createElement('button');
+          archiveBtn.type = 'button';
+          archiveBtn.className = 'mini-btn danger';
+          archiveBtn.textContent = 'Archive Game';
+          archiveBtn.addEventListener('click', () => {
+            if (!window.confirm('Archive this operation permanently? All fields and links will be locked.')) return;
+            game.isArchived = true;
+            saveState(false);
+            renderLaunchpad();
+          });
+          archiveSlot.appendChild(archiveBtn);
+        } else {
+          const archBadge = document.createElement('span');
+          archBadge.className = 'tier-pill';
+          archBadge.style.cssText = 'font-size:10px; padding:3px 8px; border:1px solid var(--muted); color:var(--muted);';
+          archBadge.textContent = 'Archived';
+          archiveSlot.appendChild(archBadge);
+        }
       }
-      
+
       const badgesWrap = document.getElementById('manifestTierBadges');
       if (badgesWrap) {
         const parts = (game.tierSummary || '').split('/').map(s => s.trim()).filter(Boolean);
@@ -2048,15 +2053,7 @@
         });
       }
 
-      // Populate Buy-In Collection, Reimbursement Progress & End-Game/Venmo Controls
       const ledgerBar = document.getElementById('paymentLedgerBar');
-      const isGameEnded = !!game.isEnded;
-      const isArchived = !!game.isArchived;
-      const reimbursedCount = hasUrls ? game.generatedUrls.filter(u => u.reimbursed).length : 0;
-      const reimbursedAmount = hasUrls
-        ? game.generatedUrls.reduce((sum, u) => sum + (u.reimbursed ? (Math.round(Number(u.reimburseAmount)) || 0) : 0), 0)
-        : 0;
-
       const progressWrap = document.createElement('div');
       progressWrap.style.cssText = 'display:flex; flex-direction:column; gap:3px;';
 
@@ -2064,40 +2061,13 @@
       progressSpan.className = 'payment-progress';
       progressSpan.innerHTML = `Buy-Ins Collected: <strong>$${collectedAmount} / $${game.pot}</strong> (${paidCount}/${game.players})`;
       progressWrap.appendChild(progressSpan);
-
-      if (hasUrls && !isArchived && !isGameEnded) {
-        const endGameBtn = document.createElement('button');
-        endGameBtn.type = 'button';
-        endGameBtn.className = 'mini-btn danger';
-        endGameBtn.textContent = '🏁 End Game & Reveal Payouts';
-        endGameBtn.addEventListener('click', () => {
-          if (!window.confirm('End this game and permanently reveal all reimbursement payouts?')) return;
-          game.isEnded = true;
-          saveState(false);
-          renderLaunchpadManifest();
-        });
-        ledgerActions.appendChild(endGameBtn);
-      } else if (hasUrls && isGameEnded) {
-        const endedBadge = document.createElement('span');
-        endedBadge.style.cssText = 'font-family:"Special Elite",monospace; font-size:10.5px; color:var(--green); border:1px solid rgba(64,192,87,0.4); background:rgba(64,192,87,0.1); padding:4px 8px; border-radius:4px;';
-        endedBadge.textContent = '✓ Game Ended • Payouts Unlocked';
-        ledgerActions.appendChild(endedBadge);
-      }
-
-      if (isArchived) {
-        const archBadge = document.createElement('span');
-        archBadge.className = 'archived-pill';
-        archBadge.textContent = 'Archived';
-        ledgerActions.appendChild(archBadge);
-      }
-
       ledgerBar.appendChild(progressWrap);
 
       const ledgerActions = document.createElement('div');
       ledgerActions.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center;';
 
       if (hasUrls) {
-        if (!isGameEnded) {
+        if (!isGameEnded && !isArchived) {
           const endGameBtn = document.createElement('button');
           endGameBtn.type = 'button';
           endGameBtn.className = 'mini-btn danger';
@@ -2112,7 +2082,7 @@
             renderLaunchpadManifest();
           });
           ledgerActions.appendChild(endGameBtn);
-        } else {
+        } else if (isGameEnded) {
           const endedBadge = document.createElement('span');
           endedBadge.style.cssText = 'font-family:"Special Elite",monospace; font-size:10.5px; color:var(--green); border:1px solid rgba(64,192,87,0.4); background:rgba(64,192,87,0.1); padding:4px 8px; border-radius:4px;';
           endedBadge.textContent = '✓ Game Ended • Payouts Unlocked';
