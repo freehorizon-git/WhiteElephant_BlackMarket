@@ -2322,8 +2322,12 @@
               shareBtn.className = 'copy-btn';
               shareBtn.textContent = 'Share';
               shareBtn.addEventListener('click', async () => {
+                const guestLabel = (entry.guestName || 'Operative').trim();
+                const opName = (game.name || 'Black Market White Elephant').trim();
                 try {
                   await navigator.share({
+                    title: `${opName} // Confidential Dossier`,
+                    text: `${guestLabel}, your confidential dossier for ${opName} is ready:`,
                     url: entry.fullUrl
                   });
                 } catch (e) {}
