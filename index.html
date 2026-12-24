@@ -387,7 +387,31 @@
     .game-row-title-input:focus { border-color: var(--gold); background: #0b0c0f; outline: none; }
     .game-row-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
     .game-row-stats { font-size: 11.5px; color: var(--gold-bright); margin-top: 3px; letter-spacing: 0.4px; }
+    .game-status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Special Elite', monospace;
+      font-size: 9.5px;
+      line-height: 1;
+      height: 18px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 0 7px;
+      border-radius: 4px;
+    }
+    .game-status-pill.ended {
+      color: var(--green);
+      background: rgba(64, 192, 87, 0.12);
+      border: 1px solid rgba(64, 192, 87, 0.45);
+    }
+    .game-status-pill.archived {
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+    }
 
+    
     /* Right-column Official Manifest on the Launchpad */
     .manifest-box {
       background: linear-gradient(165deg, var(--paper-tint) 0%, var(--card-bg) 100%);
@@ -454,7 +478,7 @@
       align-items: center;
     }
     .launchpad-links-scroll {
-      max-height: 310px;
+      max-height: max(420px, calc(100vh - 380px));
       overflow-y: auto;
       margin-top: 12px;
       padding-right: 2px;
@@ -522,6 +546,24 @@
       font-size: 12px;
     }
     .guest-name-input:focus { border-color: var(--gold); outline: none; background: #121318; }
+        .guest-confirmed-name {
+      flex: 1;
+      min-width: 0;
+      font-family: 'Courier Prime', monospace;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #ffffff;
+      padding: 4px 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .btn-disabled {
+      opacity: 0.35;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+
     .paid-toggle-btn {
       background: rgba(255, 255, 255, 0.04);
       color: var(--muted);
@@ -804,6 +846,7 @@
       .gm-workspace, .launchpad-workspace { grid-template-columns: 1fr; }
       .gm-footer-grid { grid-template-columns: 1fr; gap: 10px; }
       .prompt-list { max-height: 300px; }
+      .launchpad-links-scroll { max-height: none; overflow-y: visible; }
       .gm-controls { grid-template-columns: 1fr; }
     }
 
@@ -1090,7 +1133,6 @@
     let state = loadState();
     let selectedIdx = 0;
     let selectedGameIdx = 0;
-    let payoutsRevealed = false;
     let isEditingSelected = false;
     let sortField = null;
     let sortDir = 'asc';
@@ -1779,6 +1821,7 @@
         players: targetPlayers,
         buyIn: buyIn,
         pot: targetPot,
+        isEnded: false,
         venmoHandle: cleanVenmo,
         theme: state.theme || 'obsidian',
         tierSummary: getTierBreakdownSummary(activeItems),
@@ -1793,7 +1836,6 @@
 
       state.confirmedGames.unshift(newGame);
       selectedGameIdx = 0;
-      payoutsRevealed = false;
       saveState(false);
       renderLaunchpad();
       setGmFace(true);
@@ -1819,8 +1861,11 @@
       }
 
       state.confirmedGames.forEach((game, idx) => {
+        const isArchived = !!game.isArchived;
+        const isEnded = !!game.isEnded;
+
         const row = document.createElement('div');
-        row.className = 'prompt-row-btn' + (idx === selectedGameIdx ? ' selected' : '');
+        row.className = 'prompt-row-btn' + (idx === selectedGameIdx ? ' selected' : '') + (isArchived ? ' inactive' : '');
         row.style.alignItems = 'flex-start';
 
         const main = document.createElement('div');
@@ -1831,8 +1876,10 @@
         nameInput.className = 'game-row-title-input';
         nameInput.value = game.name;
         nameInput.placeholder = 'Game Name';
+        nameInput.disabled = isArchived;
         nameInput.addEventListener('click', (e) => e.stopPropagation());
         nameInput.addEventListener('input', () => {
+          if (game.isArchived) return;
           game.name = nameInput.value;
           saveState(false);
           if (typeof renderLaunchpadManifest === 'function') renderLaunchpadManifest();
@@ -1857,6 +1904,25 @@
         main.appendChild(statsEl);
         main.appendChild(tiersEl);
 
+        if (isArchived || isEnded) {
+          const badgeRow = document.createElement('div');
+          badgeRow.style.cssText = 'display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:5px;';
+
+          if (isEnded) {
+            const endedPill = document.createElement('span');
+            endedPill.className = 'game-status-pill ended';
+            endedPill.textContent = 'Ended';
+            badgeRow.appendChild(endedPill);
+          }
+          if (isArchived) {
+            const archPill = document.createElement('span');
+            archPill.className = 'game-status-pill archived';
+            archPill.textContent = 'Archived';
+            badgeRow.appendChild(archPill);
+          }
+          main.appendChild(badgeRow);
+        }
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'mini-btn danger';
@@ -1867,14 +1933,12 @@
           const ok = window.confirm(`Delete "${game.name || 'this game'}" and its saved dossier links?`);
           if (!ok) return;
           state.confirmedGames.splice(idx, 1);
-          payoutsRevealed = false;
           saveState(false);
           renderLaunchpad();
         });
 
         row.addEventListener('click', () => {
           selectedGameIdx = idx;
-          payoutsRevealed = false;
           renderLaunchpad();
         });
 
@@ -1925,6 +1989,7 @@
           fullUrl: baseUrl + '#' + hashStr,
           shortHash: '#' + hashStr.slice(0, 10) + '…' + hashStr.slice(-6),
           guestName: '',
+          guestConfirmed: false,
           paid: false,
           reimburseAmount: giftBudget,
           reimbursed: false
@@ -1939,6 +2004,9 @@
       const pane = document.getElementById('launchpadManifestPane');
       if (!pane) return;
 
+      const prevScrollEl = pane.querySelector('.launchpad-links-scroll');
+      const savedScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
+
       const game = state.confirmedGames[selectedGameIdx];
       if (!game) {
         pane.innerHTML = `
@@ -1948,7 +2016,7 @@
         `;
         return;
       }
-
+      
       const themeLabels = {
         obsidian: 'Obsidian Dossier',
         manila: 'Manila Envelope',
@@ -1957,6 +2025,8 @@
       };
       const themeLabel = themeLabels[game.theme] || 'Obsidian Dossier';
       const hasUrls = Array.isArray(game.generatedUrls) && game.generatedUrls.length > 0;
+      const isGameEnded = !!game.isEnded;
+      const isArchived = !!game.isArchived;
 
       const paidCount = hasUrls ? game.generatedUrls.filter(u => u.paid).length : 0;
       const collectedAmount = paidCount * (game.buyIn || 0);
@@ -1964,10 +2034,13 @@
 
       pane.innerHTML = `
         <div class="manifest-box">
-          <div class="manifest-header">
-            <div class="manifest-kicker">Official Operation Manifest</div>
-            <div class="manifest-title" id="manifestGameTitle"></div>
-            <div class="manifest-time">Confirmed: ${game.timestamp}</div>
+          <div class="manifest-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <div class="manifest-kicker">Official Operation Manifest</div>
+              <div class="manifest-title" id="manifestGameTitle"></div>
+              <div class="manifest-time">Confirmed: ${game.timestamp}</div>
+            </div>
+            <div id="manifestArchiveSlot"></div>
           </div>
 
           <div class="manifest-grid">
@@ -1998,6 +2071,29 @@
 
       document.getElementById('manifestGameTitle').textContent = game.name || 'Untitled Operation';
 
+      const archiveSlot = document.getElementById('manifestArchiveSlot');
+      if (archiveSlot) {
+        if (!isArchived) {
+          const archiveBtn = document.createElement('button');
+          archiveBtn.type = 'button';
+          archiveBtn.className = 'mini-btn danger';
+          archiveBtn.textContent = 'Archive Game';
+          archiveBtn.addEventListener('click', () => {
+            if (!window.confirm('Archive this operation permanently? All fields and links will be locked.')) return;
+            game.isArchived = true;
+            saveState(false);
+            renderLaunchpad();
+          });
+          archiveSlot.appendChild(archiveBtn);
+        } else {
+          const archBadge = document.createElement('span');
+          archBadge.className = 'tier-pill';
+          archBadge.style.cssText = 'font-size:10px; padding:3px 8px; border:1px solid var(--muted); color:var(--muted);';
+          archBadge.textContent = 'Archived';
+          archiveSlot.appendChild(archBadge);
+        }
+      }
+
       const badgesWrap = document.getElementById('manifestTierBadges');
       if (badgesWrap) {
         const parts = (game.tierSummary || '').split('/').map(s => s.trim()).filter(Boolean);
@@ -2014,13 +2110,7 @@
         });
       }
 
-      // Populate Buy-In Collection, Reimbursement Progress & Reveal/Venmo Controls
       const ledgerBar = document.getElementById('paymentLedgerBar');
-      const reimbursedCount = hasUrls ? game.generatedUrls.filter(u => u.reimbursed).length : 0;
-      const reimbursedAmount = hasUrls
-        ? game.generatedUrls.reduce((sum, u) => sum + (u.reimbursed ? (Math.round(Number(u.reimburseAmount)) || 0) : 0), 0)
-        : 0;
-
       const progressWrap = document.createElement('div');
       progressWrap.style.cssText = 'display:flex; flex-direction:column; gap:3px;';
 
@@ -2028,37 +2118,33 @@
       progressSpan.className = 'payment-progress';
       progressSpan.innerHTML = `Buy-Ins Collected: <strong>$${collectedAmount} / $${game.pot}</strong> (${paidCount}/${game.players})`;
       progressWrap.appendChild(progressSpan);
-
-      if (hasUrls) {
-        const reimbSpan = document.createElement('span');
-        reimbSpan.className = 'payment-progress';
-        reimbSpan.style.color = 'var(--muted)';
-        const amtDisplay = payoutsRevealed ? `$${reimbursedAmount} / $${game.pot}` : '$•••';
-        reimbSpan.innerHTML = `Reimbursed: <strong style="color:var(--gold-bright);">${amtDisplay}</strong> (${reimbursedCount}/${game.players})`;
-        progressWrap.appendChild(reimbSpan);
-      }
-
       ledgerBar.appendChild(progressWrap);
 
       const ledgerActions = document.createElement('div');
       ledgerActions.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center;';
 
       if (hasUrls) {
-        const revealBtn = document.createElement('button');
-        revealBtn.type = 'button';
-        revealBtn.className = 'mini-btn';
-        revealBtn.textContent = payoutsRevealed ? '🙈 Hide Payouts' : '👁 Reveal Payouts';
-        revealBtn.addEventListener('click', () => {
-          if (!payoutsRevealed) {
+        if (!isGameEnded && !isArchived) {
+          const endGameBtn = document.createElement('button');
+          endGameBtn.type = 'button';
+          endGameBtn.className = 'mini-btn danger';
+          endGameBtn.textContent = '🏁 End Game & Reveal Payouts';
+          endGameBtn.addEventListener('click', () => {
             const ok = window.confirm(
-              'Spoiler Warning: Revealing reimbursement amounts will expose which operative received each gift budget tier.\n\nOnly reveal this after the gift exchange is complete. Continue?'
+              'End this game and permanently reveal all reimbursement payouts?\n\nThis will expose each operative\'s assigned gift budget and unlock reimbursement tracking. This action cannot be undone for this game.'
             );
             if (!ok) return;
-          }
-          payoutsRevealed = !payoutsRevealed;
-          renderLaunchpadManifest();
-        });
-        ledgerActions.appendChild(revealBtn);
+            game.isEnded = true;
+            saveState(false);
+            renderLaunchpad();
+          });
+          ledgerActions.appendChild(endGameBtn);
+        } else if (isGameEnded) {
+          const endedBadge = document.createElement('span');
+          endedBadge.style.cssText = 'font-family:"Special Elite",monospace; font-size:10.5px; color:var(--green); border:1px solid rgba(64,192,87,0.4); background:rgba(64,192,87,0.1); padding:4px 8px; border-radius:4px;';
+          endedBadge.textContent = '✓ Game Ended • Payouts Unlocked';
+          ledgerActions.appendChild(endedBadge);
+        }
       }
 
       if (venmoUrl) {
@@ -2084,21 +2170,27 @@
       if (!hasUrls) {
         const genBtn = document.createElement('button');
         genBtn.type = 'button';
-        genBtn.className = 'btn';
+        genBtn.className = 'btn' + (isArchived ? ' btn-disabled' : '');
+        genBtn.disabled = isArchived;
+        genBtn.textContent = isArchived ? 'Operation Archived' : 'Generate Dossier URLs';
         genBtn.style.width = '100%';
-        genBtn.textContent = 'Generate Dossier URLs';
         genBtn.addEventListener('click', () => generateUrlsForGame(game));
         actionArea.appendChild(genBtn);
       } else {
+        const allGuestsConfirmed = game.generatedUrls.every(u => !!u.guestConfirmed);
+        const canUseBulk = allGuestsConfirmed && !isArchived;
+
         const btnRow = document.createElement('div');
         btnRow.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
 
         const openAllBtn = document.createElement('button');
         openAllBtn.type = 'button';
-        openAllBtn.className = 'btn btn-outline';
+        openAllBtn.className = 'btn btn-outline' + (canUseBulk ? '' : ' btn-disabled');
         openAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
         openAllBtn.textContent = 'Open All in Tabs';
+        openAllBtn.disabled = !canUseBulk;
         openAllBtn.addEventListener('click', () => {
+          if (!canUseBulk) return;
           let blocked = false;
           game.generatedUrls.forEach(entry => {
             const win = window.open(entry.fullUrl, '_blank', 'noopener,noreferrer');
@@ -2115,10 +2207,12 @@
 
         const copyAllBtn = document.createElement('button');
         copyAllBtn.type = 'button';
-        copyAllBtn.className = 'btn';
+        copyAllBtn.className = 'btn' + (canUseBulk ? '' : ' btn-disabled');
         copyAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
         copyAllBtn.textContent = 'Copy All URLs';
+        copyAllBtn.disabled = !canUseBulk;
         copyAllBtn.addEventListener('click', () => {
+          if (!canUseBulk) return;
           const allText = game.generatedUrls.map(e => e.fullUrl).join('\n');
           navigator.clipboard.writeText(allText);
           copyAllBtn.textContent = 'All ' + game.generatedUrls.length + ' Copied!';
@@ -2132,13 +2226,17 @@
         const note = document.createElement('p');
         note.className = 'output-note';
         note.style.marginTop = '10px';
-        note.textContent = 'Links below are locked to this operation. Assign guest names and toggle buy-in payment status as transfers arrive.';
+        note.textContent = allGuestsConfirmed
+          ? 'All operatives confirmed. Links are unlocked for distribution.'
+          : 'Enter and confirm each operative\'s guest name to unlock their dossier link.';
         linksArea.appendChild(note);
 
         const scrollWrap = document.createElement('div');
         scrollWrap.className = 'launchpad-links-scroll';
 
         game.generatedUrls.forEach((entry, i) => {
+          const isConfirmed = !!entry.guestConfirmed;
+
           const row = document.createElement('div');
           row.className = 'op-ledger-item';
 
@@ -2152,59 +2250,115 @@
           const btnGroup = document.createElement('div');
           btnGroup.className = 'link-btn-group';
 
-          const openLink = document.createElement('a');
-          openLink.href = entry.fullUrl;
-          openLink.target = '_blank';
-          openLink.rel = 'noopener noreferrer';
-          openLink.className = 'open-btn';
-          openLink.textContent = 'Open';
+          if (isConfirmed && !isArchived) {
+            const openLink = document.createElement('a');
+            openLink.href = entry.fullUrl;
+            openLink.target = '_blank';
+            openLink.rel = 'noopener noreferrer';
+            openLink.className = 'open-btn';
+            openLink.textContent = 'Open';
 
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'copy-btn';
-          copyBtn.textContent = 'Copy';
-          copyBtn.addEventListener('click', () => {
-            navigator.clipboard.writeText(entry.fullUrl);
-            copyBtn.textContent = 'Copied';
-            copyBtn.classList.add('copied');
-            setTimeout(() => {
-              copyBtn.textContent = 'Copy';
-              copyBtn.classList.remove('copied');
-            }, 1800);
-          });
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'copy-btn';
+            copyBtn.textContent = 'Copy';
+            copyBtn.addEventListener('click', () => {
+              navigator.clipboard.writeText(entry.fullUrl);
+              copyBtn.textContent = 'Copied';
+              copyBtn.classList.add('copied');
+              setTimeout(() => {
+                copyBtn.textContent = 'Copy';
+                copyBtn.classList.remove('copied');
+              }, 1800);
+            });
 
-          btnGroup.appendChild(openLink);
-          btnGroup.appendChild(copyBtn);
+            btnGroup.appendChild(openLink);
+            btnGroup.appendChild(copyBtn);
+          } else {
+            const lockedOpen = document.createElement('span');
+            lockedOpen.className = 'open-btn btn-disabled';
+            lockedOpen.textContent = 'Open';
+
+            const lockedCopy = document.createElement('button');
+            lockedCopy.type = 'button';
+            lockedCopy.className = 'copy-btn btn-disabled';
+            lockedCopy.disabled = true;
+            lockedCopy.textContent = 'Copy';
+
+            btnGroup.appendChild(lockedOpen);
+            btnGroup.appendChild(lockedCopy);
+          }
+
           topRow.appendChild(label);
           topRow.appendChild(btnGroup);
 
           const bottomRow = document.createElement('div');
           bottomRow.className = 'op-ledger-bottom';
 
-          const guestInput = document.createElement('input');
-          guestInput.type = 'text';
-          guestInput.className = 'guest-name-input';
-          guestInput.value = entry.guestName || '';
-          guestInput.placeholder = 'Assign guest name...';
-          guestInput.addEventListener('input', () => {
-            entry.guestName = guestInput.value;
-            saveState(false);
-          });
+          if (!isConfirmed && !isGameEnded && !isArchived) {
+            const guestInput = document.createElement('input');
+            guestInput.type = 'text';
+            guestInput.className = 'guest-name-input';
+            guestInput.value = entry.guestName || '';
+            guestInput.placeholder = 'Enter guest name to unlock...';
+            guestInput.addEventListener('input', () => {
+              entry.guestName = guestInput.value;
+              saveState(false);
+            });
 
+            const confirmGuestBtn = document.createElement('button');
+            confirmGuestBtn.type = 'button';
+            confirmGuestBtn.className = 'mini-btn confirm';
+            confirmGuestBtn.style.flexShrink = '0';
+            confirmGuestBtn.textContent = 'Confirm Guest';
+            confirmGuestBtn.addEventListener('click', () => {
+              const trimmed = (entry.guestName || '').trim();
+              if (!trimmed) {
+                guestInput.focus();
+                guestInput.style.borderColor = 'var(--crimson)';
+                return;
+              }
+              entry.guestName = trimmed;
+              entry.guestConfirmed = true;
+              saveState(false);
+              renderLaunchpadManifest();
+            });
+
+            guestInput.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') confirmGuestBtn.click();
+            });
+
+            bottomRow.appendChild(guestInput);
+            bottomRow.appendChild(confirmGuestBtn);
+          } else {
+            const lockedName = document.createElement('span');
+            lockedName.className = 'guest-confirmed-name';
+            if (isConfirmed) {
+              lockedName.textContent = entry.guestName;
+            } else {
+              lockedName.style.color = 'var(--muted)';
+              lockedName.style.fontStyle = 'italic';
+              lockedName.textContent = (entry.guestName || '').trim() || 'Unassigned (Locked)';
+            }
+            bottomRow.appendChild(lockedName);
+          }
+
+          const canTogglePaid = isConfirmed && !isArchived;
           const paidBtn = document.createElement('button');
           paidBtn.type = 'button';
-          paidBtn.className = 'paid-toggle-btn' + (entry.paid ? ' is-paid' : '');
+          paidBtn.className = 'paid-toggle-btn' + (entry.paid ? ' is-paid' : '') + (canTogglePaid ? '' : ' btn-disabled');
+          paidBtn.disabled = !canTogglePaid;
           paidBtn.textContent = entry.paid ? 'Buy-In Paid ✓' : 'Buy-In Unpaid';
           paidBtn.addEventListener('click', () => {
+            if (!canTogglePaid) return;
             entry.paid = !entry.paid;
             saveState(false);
             renderLaunchpadManifest();
           });
 
-          bottomRow.appendChild(guestInput);
           bottomRow.appendChild(paidBtn);
 
-          // Third row: Masked/Revealed Reimbursement Amount + Reimbursed Toggle
+          // Third row: Locked until Game Ended -> Permanent Payout & Reimbursed Toggle
           const reimbRow = document.createElement('div');
           reimbRow.className = 'reimburse-row';
 
@@ -2214,47 +2368,39 @@
           amtLbl.textContent = 'Reimburse:';
           amtGroup.appendChild(amtLbl);
 
-          if (!payoutsRevealed) {
+          if (!isGameEnded) {
             const maskPill = document.createElement('span');
             maskPill.className = 'reimburse-masked-pill';
             maskPill.textContent = '$•••';
             amtGroup.appendChild(maskPill);
+
+            const lockedHint = document.createElement('span');
+            lockedHint.style.cssText = 'font-size:10.5px; color:var(--muted); font-style:italic;';
+            lockedHint.textContent = 'Unlocks when game ends';
+
+            reimbRow.appendChild(amtGroup);
+            reimbRow.appendChild(lockedHint);
           } else {
-            const inputWrap = document.createElement('div');
-            inputWrap.className = 'reimburse-input-wrap';
-            const dSign = document.createElement('span');
-            dSign.textContent = '$';
-            const rInput = document.createElement('input');
-            rInput.type = 'number';
-            rInput.inputMode = 'numeric';
-            rInput.className = 'reimburse-amount-input';
-            rInput.value = Math.round(Number(entry.reimburseAmount)) || 0;
-            rInput.min = 0;
-            rInput.step = 1;
-            rInput.addEventListener('input', () => {
-              entry.reimburseAmount = Math.max(0, Math.round(Number(rInput.value) || 0));
-              saveState(false);
-            });
-            rInput.addEventListener('change', () => {
-              renderLaunchpadManifest();
-            });
-            inputWrap.appendChild(dSign);
-            inputWrap.appendChild(rInput);
-            amtGroup.appendChild(inputWrap);
-          }
+            const amtReadout = document.createElement('span');
+            amtReadout.style.cssText = 'font-family:"Special Elite",monospace; font-size:13.5px; color:var(--gold-bright); letter-spacing:0.5px;';
+            amtReadout.textContent = '$' + (Math.round(Number(entry.reimburseAmount)) || 0);
+            amtGroup.appendChild(amtReadout);
 
           const reimbBtn = document.createElement('button');
           reimbBtn.type = 'button';
-          reimbBtn.className = 'reimburse-toggle-btn' + (entry.reimbursed ? ' is-reimbursed' : '');
+          reimbBtn.className = 'reimburse-toggle-btn' + (entry.reimbursed ? ' is-reimbursed' : '') + (isArchived ? ' btn-disabled' : '');
+          reimbBtn.disabled = isArchived;
           reimbBtn.textContent = entry.reimbursed ? 'Reimbursed ✓' : 'Reimbursement Due';
           reimbBtn.addEventListener('click', () => {
+            if (isArchived) return;
             entry.reimbursed = !entry.reimbursed;
-            saveState(false);
-            renderLaunchpadManifest();
-          });
+              saveState(false);
+              renderLaunchpadManifest();
+            });
 
-          reimbRow.appendChild(amtGroup);
-          reimbRow.appendChild(reimbBtn);
+            reimbRow.appendChild(amtGroup);
+            reimbRow.appendChild(reimbBtn);
+          }
 
           row.appendChild(topRow);
           row.appendChild(bottomRow);
@@ -2263,6 +2409,7 @@
         });
 
         linksArea.appendChild(scrollWrap);
+        scrollWrap.scrollTop = savedScrollTop;
       }
     }
     
@@ -2277,7 +2424,6 @@
         frontFace.classList.add('face-inactive');
         backFace.classList.remove('face-inactive');
       } else {
-        payoutsRevealed = false;
         flipInner.classList.remove('show-launchpad');
         backFace.classList.add('face-inactive');
         frontFace.classList.remove('face-inactive');
