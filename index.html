@@ -2316,6 +2316,10 @@
           btnGroup.className = 'link-btn-group';
 
           if (isConfirmed && !isArchived) {
+            const guestLabel = (entry.guestName || 'Operative').trim();
+            const opName = (game.name || 'Black Market White Elephant').trim();
+            const inviteMessage = `${guestLabel}, your confidential dossier for ${opName} is ready:\n${entry.fullUrl}`;
+
             if (navigator.share) {
               const shareBtn = document.createElement('button');
               shareBtn.type = 'button';
@@ -2324,6 +2328,8 @@
               shareBtn.addEventListener('click', async () => {
                 try {
                   await navigator.share({
+                    title: `${opName} // Confidential Dossier`,
+                    text: `${guestLabel}, your confidential dossier for ${opName} is ready:`,
                     url: entry.fullUrl
                   });
                 } catch (e) {}
@@ -2343,7 +2349,7 @@
             copyBtn.className = 'copy-btn';
             copyBtn.textContent = 'Copy';
             copyBtn.addEventListener('click', async () => {
-              const ok = await copyTextSafely(entry.fullUrl);
+              const ok = await copyTextSafely(inviteMessage);
               copyBtn.textContent = ok ? 'Copied' : 'Failed';
               if (ok) copyBtn.classList.add('copied');
               setTimeout(() => {
