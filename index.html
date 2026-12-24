@@ -2270,6 +2270,12 @@
         openAllBtn.disabled = !canUseBulk;
         openAllBtn.addEventListener('click', () => {
           if (!canUseBulk) return;
+          if (!isGameEnded) {
+            const ok = window.confirm(
+              'Blind GM Warning: Opening all dossier links will reveal every operative\'s assigned prompt and target gift budget.\n\nThis is intended for playtesting only. Open all dossiers anyway?'
+            );
+            if (!ok) return;
+          }
           let blocked = false;
           game.generatedUrls.forEach(entry => {
             const win = window.open(entry.fullUrl, '_blank', 'noopener,noreferrer');
@@ -2357,6 +2363,13 @@
             openLink.rel = 'noopener noreferrer';
             openLink.className = 'open-btn';
             openLink.textContent = 'Open';
+            openLink.addEventListener('click', (e) => {
+              if (isGameEnded) return;
+              const ok = window.confirm(
+                `Blind GM Warning: Opening ${guestLabel}'s dossier will reveal their secret gift prompt and budget.\n\nThis is intended for playtesting only. Open dossier anyway?`
+              );
+              if (!ok) e.preventDefault();
+            });
 
             const copyBtn = document.createElement('button');
             copyBtn.type = 'button';
