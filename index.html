@@ -1090,7 +1090,6 @@
     let state = loadState();
     let selectedIdx = 0;
     let selectedGameIdx = 0;
-    let payoutsRevealed = false;
     let isEditingSelected = false;
     let sortField = null;
     let sortDir = 'asc';
@@ -1779,6 +1778,7 @@
         players: targetPlayers,
         buyIn: buyIn,
         pot: targetPot,
+        isEnded: false,
         venmoHandle: cleanVenmo,
         theme: state.theme || 'obsidian',
         tierSummary: getTierBreakdownSummary(activeItems),
@@ -1793,7 +1793,6 @@
 
       state.confirmedGames.unshift(newGame);
       selectedGameIdx = 0;
-      payoutsRevealed = false;
       saveState(false);
       renderLaunchpad();
       setGmFace(true);
@@ -1867,14 +1866,12 @@
           const ok = window.confirm(`Delete "${game.name || 'this game'}" and its saved dossier links?`);
           if (!ok) return;
           state.confirmedGames.splice(idx, 1);
-          payoutsRevealed = false;
           saveState(false);
           renderLaunchpad();
         });
 
         row.addEventListener('click', () => {
           selectedGameIdx = idx;
-          payoutsRevealed = false;
           renderLaunchpad();
         });
 
@@ -2014,8 +2011,9 @@
         });
       }
 
-      // Populate Buy-In Collection, Reimbursement Progress & Reveal/Venmo Controls
+      // Populate Buy-In Collection, Reimbursement Progress & End-Game/Venmo Controls
       const ledgerBar = document.getElementById('paymentLedgerBar');
+      const isGameEnded = !!game.isEnded;
       const reimbursedCount = hasUrls ? game.generatedUrls.filter(u => u.reimbursed).length : 0;
       const reimbursedAmount = hasUrls
         ? game.generatedUrls.reduce((sum, u) => sum + (u.reimbursed ? (Math.round(Number(u.reimburseAmount)) || 0) : 0), 0)
@@ -2029,12 +2027,11 @@
       progressSpan.innerHTML = `Buy-Ins Collected: <strong>$${collectedAmount} / $${game.pot}</strong> (${paidCount}/${game.players})`;
       progressWrap.appendChild(progressSpan);
 
-      if (hasUrls) {
+      if (hasUrls && isGameEnded) {
         const reimbSpan = document.createElement('span');
         reimbSpan.className = 'payment-progress';
         reimbSpan.style.color = 'var(--muted)';
-        const amtDisplay = payoutsRevealed ? `$${reimbursedAmount} / $${game.pot}` : '$•••';
-        reimbSpan.innerHTML = `Reimbursed: <strong style="color:var(--gold-bright);">${amtDisplay}</strong> (${reimbursedCount}/${game.players})`;
+        reimbSpan.innerHTML = `Reimbursed: <strong style="color:var(--gold-bright);">$${reimbursedAmount} / $${game.pot}</strong> (${reimbursedCount}/${game.players})`;
         progressWrap.appendChild(reimbSpan);
       }
 
@@ -2044,21 +2041,27 @@
       ledgerActions.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; align-items:center;';
 
       if (hasUrls) {
-        const revealBtn = document.createElement('button');
-        revealBtn.type = 'button';
-        revealBtn.className = 'mini-btn';
-        revealBtn.textContent = payoutsRevealed ? '🙈 Hide Payouts' : '👁 Reveal Payouts';
-        revealBtn.addEventListener('click', () => {
-          if (!payoutsRevealed) {
+        if (!isGameEnded) {
+          const endGameBtn = document.createElement('button');
+          endGameBtn.type = 'button';
+          endGameBtn.className = 'mini-btn danger';
+          endGameBtn.textContent = '🏁 End Game & Reveal Payouts';
+          endGameBtn.addEventListener('click', () => {
             const ok = window.confirm(
-              'Spoiler Warning: Revealing reimbursement amounts will expose which operative received each gift budget tier.\n\nOnly reveal this after the gift exchange is complete. Continue?'
+              'End this game and permanently reveal all reimbursement payouts?\n\nThis will expose each operative\'s assigned gift budget and unlock reimbursement tracking. This action cannot be undone for this game.'
             );
             if (!ok) return;
-          }
-          payoutsRevealed = !payoutsRevealed;
-          renderLaunchpadManifest();
-        });
-        ledgerActions.appendChild(revealBtn);
+            game.isEnded = true;
+            saveState(false);
+            renderLaunchpadManifest();
+          });
+          ledgerActions.appendChild(endGameBtn);
+        } else {
+          const endedBadge = document.createElement('span');
+          endedBadge.style.cssText = 'font-family:"Special Elite",monospace; font-size:10.5px; color:var(--green); border:1px solid rgba(64,192,87,0.4); background:rgba(64,192,87,0.1); padding:4px 8px; border-radius:4px;';
+          endedBadge.textContent = '✓ Game Ended • Payouts Unlocked';
+          ledgerActions.appendChild(endedBadge);
+        }
       }
 
       if (venmoUrl) {
@@ -2204,7 +2207,7 @@
           bottomRow.appendChild(guestInput);
           bottomRow.appendChild(paidBtn);
 
-          // Third row: Masked/Revealed Reimbursement Amount + Reimbursed Toggle
+          // Third row: Locked until Game Ended -> Permanent Payout & Reimbursed Toggle
           const reimbRow = document.createElement('div');
           reimbRow.className = 'reimburse-row';
 
@@ -2214,11 +2217,18 @@
           amtLbl.textContent = 'Reimburse:';
           amtGroup.appendChild(amtLbl);
 
-          if (!payoutsRevealed) {
+          if (!isGameEnded) {
             const maskPill = document.createElement('span');
             maskPill.className = 'reimburse-masked-pill';
             maskPill.textContent = '$•••';
             amtGroup.appendChild(maskPill);
+
+            const lockedHint = document.createElement('span');
+            lockedHint.style.cssText = 'font-size:10.5px; color:var(--muted); font-style:italic;';
+            lockedHint.textContent = 'Unlocks when game ends';
+
+            reimbRow.appendChild(amtGroup);
+            reimbRow.appendChild(lockedHint);
           } else {
             const inputWrap = document.createElement('div');
             inputWrap.className = 'reimburse-input-wrap';
@@ -2241,20 +2251,20 @@
             inputWrap.appendChild(dSign);
             inputWrap.appendChild(rInput);
             amtGroup.appendChild(inputWrap);
+
+            const reimbBtn = document.createElement('button');
+            reimbBtn.type = 'button';
+            reimbBtn.className = 'reimburse-toggle-btn' + (entry.reimbursed ? ' is-reimbursed' : '');
+            reimbBtn.textContent = entry.reimbursed ? 'Reimbursed ✓' : 'Reimbursement Due';
+            reimbBtn.addEventListener('click', () => {
+              entry.reimbursed = !entry.reimbursed;
+              saveState(false);
+              renderLaunchpadManifest();
+            });
+
+            reimbRow.appendChild(amtGroup);
+            reimbRow.appendChild(reimbBtn);
           }
-
-          const reimbBtn = document.createElement('button');
-          reimbBtn.type = 'button';
-          reimbBtn.className = 'reimburse-toggle-btn' + (entry.reimbursed ? ' is-reimbursed' : '');
-          reimbBtn.textContent = entry.reimbursed ? 'Reimbursed ✓' : 'Reimbursement Due';
-          reimbBtn.addEventListener('click', () => {
-            entry.reimbursed = !entry.reimbursed;
-            saveState(false);
-            renderLaunchpadManifest();
-          });
-
-          reimbRow.appendChild(amtGroup);
-          reimbRow.appendChild(reimbBtn);
 
           row.appendChild(topRow);
           row.appendChild(bottomRow);
@@ -2277,7 +2287,6 @@
         frontFace.classList.add('face-inactive');
         backFace.classList.remove('face-inactive');
       } else {
-        payoutsRevealed = false;
         flipInner.classList.remove('show-launchpad');
         backFace.classList.add('face-inactive');
         frontFace.classList.remove('face-inactive');
