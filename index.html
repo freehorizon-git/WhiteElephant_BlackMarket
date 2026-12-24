@@ -387,7 +387,28 @@
     .game-row-title-input:focus { border-color: var(--gold); background: #0b0c0f; outline: none; }
     .game-row-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
     .game-row-stats { font-size: 11.5px; color: var(--gold-bright); margin-top: 3px; letter-spacing: 0.4px; }
+    .game-status-pill {
+      display: inline-block;
+      font-family: 'Special Elite', monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 5px;
+    }
+    .game-status-pill.ended {
+      color: var(--green);
+      background: rgba(64, 192, 87, 0.12);
+      border: 1px solid rgba(64, 192, 87, 0.45);
+    }
+    .game-status-pill.archived {
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+    }
 
+    
     /* Right-column Official Manifest on the Launchpad */
     .manifest-box {
       background: linear-gradient(165deg, var(--paper-tint) 0%, var(--card-bg) 100%);
@@ -1836,8 +1857,11 @@
       }
 
       state.confirmedGames.forEach((game, idx) => {
+        const isArchived = !!game.isArchived;
+        const isEnded = !!game.isEnded;
+
         const row = document.createElement('div');
-        row.className = 'prompt-row-btn' + (idx === selectedGameIdx ? ' selected' : '');
+        row.className = 'prompt-row-btn' + (idx === selectedGameIdx ? ' selected' : '') + (isArchived ? ' inactive' : '');
         row.style.alignItems = 'flex-start';
 
         const main = document.createElement('div');
@@ -1848,6 +1872,7 @@
         nameInput.className = 'game-row-title-input';
         nameInput.value = game.name;
         nameInput.placeholder = 'Game Name';
+        nameInput.disabled = isArchived;
         nameInput.addEventListener('click', (e) => e.stopPropagation());
         nameInput.addEventListener('input', () => {
           if (game.isArchived) return;
@@ -1874,6 +1899,25 @@
         main.appendChild(timeEl);
         main.appendChild(statsEl);
         main.appendChild(tiersEl);
+
+        if (isArchived || isEnded) {
+          const badgeRow = document.createElement('div');
+          badgeRow.style.cssText = 'display:flex; gap:5px; flex-wrap:wrap;';
+
+          if (isEnded) {
+            const endedPill = document.createElement('span');
+            endedPill.className = 'game-status-pill ended';
+            endedPill.textContent = '✓ Ended';
+            badgeRow.appendChild(endedPill);
+          }
+          if (isArchived) {
+            const archPill = document.createElement('span');
+            archPill.className = 'game-status-pill archived';
+            archPill.textContent = 'Archived';
+            badgeRow.appendChild(archPill);
+          }
+          main.appendChild(badgeRow);
+        }
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
@@ -2088,7 +2132,7 @@
             if (!ok) return;
             game.isEnded = true;
             saveState(false);
-            renderLaunchpadManifest();
+            renderLaunchpad();
           });
           ledgerActions.appendChild(endGameBtn);
         } else if (isGameEnded) {
