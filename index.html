@@ -994,14 +994,17 @@
               </select>
             </div>
             <div style="display:flex; gap:6px;">
-              <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit Card</button>
               <button type="button" id="gmDeleteCardBtn" class="mini-btn danger hidden">Delete</button>
             </div>
           </div>
 
-          <div class="gm-preview-subbar" style="justify-content: space-between;">
+          <div class="gm-preview-subbar" style="justify-content: space-between; gap: 6px; flex-wrap: wrap;">
             <button type="button" id="gmRandomizeCardBtn" class="mini-btn btn-disabled" disabled>🎲 Randomize</button>
-            <button type="button" id="gmFlipCardBtn" class="mini-btn">Flip Card</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit Card</button>
+              <button type="button" id="gmCancelEditBtn" class="mini-btn danger btn-disabled" disabled>Cancel</button>
+              <button type="button" id="gmFlipCardBtn" class="mini-btn">Flip Card</button>
+            </div>
           </div>
 
           <div id="gmPreviewWrapper" class="gm-inline-wrapper revealed">
@@ -1180,6 +1183,7 @@
     let selectedIdx = 0;
     let selectedGameIdx = 0;
     let isEditingSelected = false;
+    let editSnapshot = null;
     let sortField = null;
     let sortDir = 'asc';
     let filterMode = 'all'; // 'all' | 'selected' | 'deselected'
@@ -1489,8 +1493,12 @@
         valEl.textContent = '$' + (Math.round(Number(item.price)) || 0);
 
         row.addEventListener('click', () => {
+          if (isEditingSelected && editSnapshot && state.prompts[selectedIdx]) {
+            Object.assign(state.prompts[selectedIdx], editSnapshot);
+          }
           selectedIdx = idx;
           isEditingSelected = false;
+          editSnapshot = null;
           renderGMList();
         });
 
@@ -1540,14 +1548,15 @@
       const item = state.prompts[selectedIdx];
       if (!item) return;
 
+      const combinedVault = [...DEFAULT_PROMPTS, ...RANDOM_CARD_VAULT];
       const usedTitles = new Set(
         state.prompts.map(p => (p.title || '').trim().toLowerCase())
       );
-      let pool = RANDOM_CARD_VAULT.filter(
+      let pool = combinedVault.filter(
         c => !usedTitles.has(c.title.trim().toLowerCase())
       );
       if (pool.length === 0) {
-        pool = RANDOM_CARD_VAULT.filter(
+        pool = combinedVault.filter(
           c => c.title.trim().toLowerCase() !== (item.title || '').trim().toLowerCase()
         );
       }
@@ -1561,7 +1570,6 @@
       item.desc = pick.desc;
 
       renderGMList();
-      saveState(false);
     }
     
     function renderInlinePreview() {
@@ -1587,10 +1595,16 @@
 
       editBtn.textContent = isEditingSelected ? 'Confirm' : 'Edit Card';
       editBtn.className = isEditingSelected ? 'mini-btn confirm' : 'mini-btn';
+
       const randBtn = document.getElementById('gmRandomizeCardBtn');
       if (randBtn) {
         randBtn.disabled = !isEditingSelected;
         randBtn.classList.toggle('btn-disabled', !isEditingSelected);
+      }
+      const cancelBtn = document.getElementById('gmCancelEditBtn');
+      if (cancelBtn) {
+        cancelBtn.disabled = !isEditingSelected;
+        cancelBtn.classList.toggle('btn-disabled', !isEditingSelected);
       }
 
       if (item.custom) delBtn.classList.remove('hidden');
@@ -2685,13 +2699,37 @@
       document.getElementById('gmPreviewWrapper').classList.toggle('revealed');
     });
     document.getElementById('gmEditToggleBtn').addEventListener('click', () => {
+      const item = state.prompts[selectedIdx];
+      if (!item) return;
+
       if (isEditingSelected) {
         isEditingSelected = false;
+        editSnapshot = null;
         saveState(false);
       } else {
+        editSnapshot = {
+          tier: item.tier,
+          price: item.price,
+          title: item.title,
+          desc: item.desc
+        };
         isEditingSelected = true;
         document.getElementById('gmPreviewWrapper').classList.add('revealed');
       }
+      renderGMList();
+    });
+
+    document.getElementById('gmCancelEditBtn').addEventListener('click', () => {
+      if (!isEditingSelected) return;
+      const item = state.prompts[selectedIdx];
+      if (item && editSnapshot) {
+        item.tier = editSnapshot.tier;
+        item.price = editSnapshot.price;
+        item.title = editSnapshot.title;
+        item.desc = editSnapshot.desc;
+      }
+      isEditingSelected = false;
+      editSnapshot = null;
       renderGMList();
     });
 
@@ -2732,15 +2770,22 @@
     document.getElementById('sortPriceBtn').addEventListener('click', () => sortPrompts('price'));
     
     document.getElementById('addCardBtn').addEventListener('click', () => {
-      state.prompts.unshift({
+      const newCard = {
         active: true,
         custom: true,
         tier: 'Tier: Contender',
         price: 30,
         title: 'Custom Directive',
         desc: 'Write your custom shopping constraint here.'
-      });
+      };
+      state.prompts.unshift(newCard);
       selectedIdx = 0;
+      editSnapshot = {
+        tier: newCard.tier,
+        price: newCard.price,
+        title: newCard.title,
+        desc: newCard.desc
+      };
       isEditingSelected = true;
       renderGMList();
       saveState(false);
