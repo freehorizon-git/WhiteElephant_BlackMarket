@@ -1965,7 +1965,13 @@
         `;
         return;
       }
-
+      
+      const themeLabels = {
+        obsidian: 'Obsidian Dossier',
+        manila: 'Manila Envelope',
+        ivory: 'Ivory Velvet',
+        declassified: 'Declassified Paper'
+      };
       const themeLabel = themeLabels[game.theme] || 'Obsidian Dossier';
       const hasUrls = Array.isArray(game.generatedUrls) && game.generatedUrls.length > 0;
       const isGameEnded = !!game.isEnded;
