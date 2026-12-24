@@ -1607,8 +1607,7 @@
         cancelBtn.classList.toggle('btn-disabled', !isEditingSelected);
       }
 
-      if (item.custom) delBtn.classList.remove('hidden');
-      else delBtn.classList.add('hidden');
+      delBtn.classList.remove('hidden');
 
       cardEl.innerHTML = `
         <div>
@@ -2736,12 +2735,20 @@
     document.getElementById('gmRandomizeCardBtn').addEventListener('click', randomizeSelectedCard);
 
     document.getElementById('gmDeleteCardBtn').addEventListener('click', () => {
-      if (state.prompts[selectedIdx] && state.prompts[selectedIdx].custom) {
-        state.prompts.splice(selectedIdx, 1);
-        isEditingSelected = false;
-        renderGMList();
-        saveState(false);
-      }
+      const item = state.prompts[selectedIdx];
+      if (!item) return;
+
+      const cardTitle = (item.title || 'Untitled Directive').trim();
+      const ok = window.confirm(
+        `Delete "${cardTitle}" from your terminal deck?\n\nYou can still recover built-in prompts later via Randomize or Reset Terminal.`
+      );
+      if (!ok) return;
+
+      state.prompts.splice(selectedIdx, 1);
+      isEditingSelected = false;
+      editSnapshot = null;
+      renderGMList();
+      saveState(false);
     });
 
     function cycleFilterMode() {
