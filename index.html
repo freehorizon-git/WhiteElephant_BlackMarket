@@ -2229,7 +2229,7 @@
           const bottomRow = document.createElement('div');
           bottomRow.className = 'op-ledger-bottom';
 
-          if (!isConfirmed) {
+          if (!isConfirmed && !isGameEnded) {
             const guestInput = document.createElement('input');
             guestInput.type = 'text';
             guestInput.className = 'guest-name-input';
@@ -2267,7 +2267,13 @@
           } else {
             const lockedName = document.createElement('span');
             lockedName.className = 'guest-confirmed-name';
-            lockedName.textContent = entry.guestName;
+            if (isConfirmed) {
+              lockedName.textContent = entry.guestName;
+            } else {
+              lockedName.style.color = 'var(--muted)';
+              lockedName.style.fontStyle = 'italic';
+              lockedName.textContent = (entry.guestName || '').trim() || 'Unassigned (Locked)';
+            }
             bottomRow.appendChild(lockedName);
           }
 
@@ -2306,27 +2312,10 @@
             reimbRow.appendChild(amtGroup);
             reimbRow.appendChild(lockedHint);
           } else {
-            const inputWrap = document.createElement('div');
-            inputWrap.className = 'reimburse-input-wrap';
-            const dSign = document.createElement('span');
-            dSign.textContent = '$';
-            const rInput = document.createElement('input');
-            rInput.type = 'number';
-            rInput.inputMode = 'numeric';
-            rInput.className = 'reimburse-amount-input';
-            rInput.value = Math.round(Number(entry.reimburseAmount)) || 0;
-            rInput.min = 0;
-            rInput.step = 1;
-            rInput.addEventListener('input', () => {
-              entry.reimburseAmount = Math.max(0, Math.round(Number(rInput.value) || 0));
-              saveState(false);
-            });
-            rInput.addEventListener('change', () => {
-              renderLaunchpadManifest();
-            });
-            inputWrap.appendChild(dSign);
-            inputWrap.appendChild(rInput);
-            amtGroup.appendChild(inputWrap);
+            const amtReadout = document.createElement('span');
+            amtReadout.style.cssText = 'font-family:"Special Elite",monospace; font-size:13.5px; color:var(--gold-bright); letter-spacing:0.5px;';
+            amtReadout.textContent = '$' + (Math.round(Number(entry.reimburseAmount)) || 0);
+            amtGroup.appendChild(amtReadout);
 
             const reimbBtn = document.createElement('button');
             reimbBtn.type = 'button';
