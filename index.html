@@ -1762,8 +1762,13 @@
       msgEl.classList.add('hidden');
       msgEl.innerHTML = '';
 
-      const gameNum = state.nextGameNumber || (state.confirmedGames.length + 1);
-      state.nextGameNumber = gameNum + 1;
+      const existingNames = new Set(
+        state.confirmedGames.map(g => (g.name || '').trim().toLowerCase())
+      );
+      let gameNum = 1;
+      while (existingNames.has('game ' + gameNum)) {
+        gameNum++;
+      }
 
       const cleanVenmo = (state.venmoHandle || '').replace(/^@+/, '').trim();
       
