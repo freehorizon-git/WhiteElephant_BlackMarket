@@ -1186,20 +1186,67 @@
       } catch (e) {}
     }
 
-    function encodePayload(obj) {
-      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    async function encodePayload(obj) {
+      const jsonStr = JSON.stringify(obj);
+      if (typeof CompressionStream !== 'undefined') {
+        try {
+          const cs = new CompressionStream('deflate-raw');
+          const writer = cs.writable.getWriter();
+          writer.write(new TextEncoder().encode(jsonStr));
+          writer.close();
+          const buf = await new Response(cs.readable).arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          let bin = '';
+          bytes.forEach(b => bin += String.fromCharCode(b));
+          return 'z' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        } catch (e) {}
+      }
+      const bytes = new TextEncoder().encode(jsonStr);
       let bin = '';
       bytes.forEach(b => bin += String.fromCharCode(b));
       return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
-
-    function decodePayload(b64url) {
-      let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+    async function decodePayload(rawHash) {
+      if (rawHash.startsWith('z') && typeof DecompressionStream !== 'undefined') {
+        let b64 = rawHash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const text = await new Response(ds.readable).text();
+        return JSON.parse(text);
+      }
+      let b64 = rawHash.replace(/-/g, '+').replace(/_/g, '/');
       while (b64.length % 4) b64 += '=';
       const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
       return JSON.parse(new TextDecoder().decode(bytes));
     }
-
+    async function copyTextSafely(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (e) {}
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed; top:0; left:-9999px; opacity:0;';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+    
     function randomFileId() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let id = '';
@@ -1735,11 +1782,17 @@
       if (fromGmPreview) backBar.classList.remove('hidden');
       else backBar.classList.add('hidden');
 
+      const preset = typeof data.i === 'number' ? DEFAULT_PROMPTS[data.i] : null;
+      const tierStr = data.t || (preset ? preset.tier : 'Tier: Contender');
+      const titleStr = data.p || (preset ? preset.title : '');
+      const descStr = data.d || (preset ? preset.desc : '');
+      const budgetStr = typeof data.b === 'number' ? '$' + data.b : data.b;
+
       document.getElementById('agentCode').textContent = 'FILE // ' + (data.id || 'XXXX');
-      applyTierBadgeStyle(document.getElementById('tierBadge'), data.t);
-      document.getElementById('budgetAmount').textContent = data.b;
-      document.getElementById('promptTitle').textContent = data.p;
-      document.getElementById('promptDesc').textContent = data.d;
+      applyTierBadgeStyle(document.getElementById('tierBadge'), tierStr);
+      document.getElementById('budgetAmount').textContent = budgetStr;
+      document.getElementById('promptTitle').textContent = titleStr;
+      document.getElementById('promptDesc').textContent = descStr;
       renderCardVenmoBlock(document.getElementById('dossierVenmoSlot'), data.v, data.bi, data.gn);
     }
 
@@ -1959,7 +2012,7 @@
       return ['https:/', 'venmo.com', cleanUser].join('/') + '?txn=pay&amount=' + amount + '&note=' + note;
     }
 
-    function generateUrlsForGame(game) {
+    async function generateUrlsForGame(game) {
       if (!game || !Array.isArray(game.operatives) || game.operatives.length === 0) return;
       if (Array.isArray(game.generatedUrls) && game.generatedUrls.length > 0) return;
 
@@ -1971,30 +2024,42 @@
 
       const baseUrl = window.location.href.split('#')[0];
 
-      game.generatedUrls = shuffled.map(item => {
+      game.generatedUrls = await Promise.all(shuffled.map(async (item) => {
         const giftBudget = Math.round(Number(item.price)) || 0;
+        const presetIdx = DEFAULT_PROMPTS.findIndex(
+          dp => dp.title === item.title && dp.desc === item.desc
+        );
+
         const payload = {
           id: randomFileId(),
-          t: item.tier,
-          b: '$' + giftBudget,
-          p: item.title,
-          d: item.desc,
-          th: game.theme || 'obsidian',
-          v: game.venmoHandle || '',
-          bi: game.buyIn || 0,
-          gn: game.name || 'Black Market White Elephant'
+          b: giftBudget
         };
-        const hashStr = encodePayload(payload);
+        if (presetIdx !== -1) {
+          payload.i = presetIdx;
+          if (item.tier !== DEFAULT_PROMPTS[presetIdx].tier) payload.t = item.tier;
+        } else {
+          payload.t = item.tier;
+          payload.p = item.title;
+          payload.d = item.desc;
+        }
+        if (game.theme && game.theme !== 'obsidian') payload.th = game.theme;
+        if (game.venmoHandle) {
+          payload.v = game.venmoHandle;
+          payload.bi = game.buyIn || 0;
+        }
+        if (game.name && game.name !== 'Black Market White Elephant') payload.gn = game.name;
+
+        const hashStr = await encodePayload(payload);
         return {
           fullUrl: baseUrl + '#' + hashStr,
-          shortHash: '#' + hashStr.slice(0, 10) + '…' + hashStr.slice(-6),
+          shortHash: '#' + hashStr.slice(0, 8) + '…' + hashStr.slice(-5),
           guestName: '',
           guestConfirmed: false,
           paid: false,
           reimburseAmount: giftBudget,
           reimbursed: false
         };
-      });
+      }));
 
       saveState(false);
       renderLaunchpadManifest();
@@ -2152,9 +2217,9 @@
         vBtn.type = 'button';
         vBtn.className = 'venmo-copy-btn';
         vBtn.textContent = `Copy Venmo Link (@${game.venmoHandle})`;
-        vBtn.addEventListener('click', () => {
-          navigator.clipboard.writeText(venmoUrl);
-          vBtn.textContent = 'Venmo Link Copied!';
+        vBtn.addEventListener('click', async () => {
+          const ok = await copyTextSafely(venmoUrl);
+          vBtn.textContent = ok ? 'Venmo Link Copied!' : 'Copy Failed';
           setTimeout(() => { vBtn.textContent = `Copy Venmo Link (@${game.venmoHandle})`; }, 2000);
         });
         ledgerActions.appendChild(vBtn);
@@ -2211,11 +2276,11 @@
         copyAllBtn.style.cssText = 'flex:1; min-width:140px; padding:10px 12px; font-size:11.5px;';
         copyAllBtn.textContent = 'Copy All URLs';
         copyAllBtn.disabled = !canUseBulk;
-        copyAllBtn.addEventListener('click', () => {
+        copyAllBtn.addEventListener('click', async () => {
           if (!canUseBulk) return;
           const allText = game.generatedUrls.map(e => e.fullUrl).join('\n');
-          navigator.clipboard.writeText(allText);
-          copyAllBtn.textContent = 'All ' + game.generatedUrls.length + ' Copied!';
+          const ok = await copyTextSafely(allText);
+          copyAllBtn.textContent = ok ? 'All ' + game.generatedUrls.length + ' Copied!' : 'Copy Failed';
           setTimeout(() => { copyAllBtn.textContent = 'Copy All URLs'; }, 2000);
         });
 
@@ -2251,6 +2316,27 @@
           btnGroup.className = 'link-btn-group';
 
           if (isConfirmed && !isArchived) {
+            const guestLabel = (entry.guestName || 'Operative').trim();
+            const opName = (game.name || 'Black Market White Elephant').trim();
+            const inviteMessage = `${guestLabel}, your confidential dossier for ${opName} is ready:\n${entry.fullUrl}`;
+
+            if (navigator.share) {
+              const shareBtn = document.createElement('button');
+              shareBtn.type = 'button';
+              shareBtn.className = 'copy-btn';
+              shareBtn.textContent = 'Share';
+              shareBtn.addEventListener('click', async () => {
+                try {
+                  await navigator.share({
+                    title: `${opName} // Confidential Dossier`,
+                    text: `${guestLabel}, your confidential dossier for ${opName} is ready:`,
+                    url: entry.fullUrl
+                  });
+                } catch (e) {}
+              });
+              btnGroup.appendChild(shareBtn);
+            }
+
             const openLink = document.createElement('a');
             openLink.href = entry.fullUrl;
             openLink.target = '_blank';
@@ -2262,10 +2348,10 @@
             copyBtn.type = 'button';
             copyBtn.className = 'copy-btn';
             copyBtn.textContent = 'Copy';
-            copyBtn.addEventListener('click', () => {
-              navigator.clipboard.writeText(entry.fullUrl);
-              copyBtn.textContent = 'Copied';
-              copyBtn.classList.add('copied');
+            copyBtn.addEventListener('click', async () => {
+              const ok = await copyTextSafely(inviteMessage);
+              copyBtn.textContent = ok ? 'Copied' : 'Failed';
+              if (ok) copyBtn.classList.add('copied');
               setTimeout(() => {
                 copyBtn.textContent = 'Copy';
                 copyBtn.classList.remove('copied');
@@ -2440,15 +2526,15 @@
       renderGMList();
     }
 
-    function route() {
+    async function route() {
       const rawHash = window.location.hash.replace('#', '').trim();
       if (!rawHash) {
         showGmTerminal();
         return;
       }
       try {
-        const data = decodePayload(rawHash);
-        if (data && data.p && data.b) {
+        const data = await decodePayload(rawHash);
+        if (data && (data.p || typeof data.i === 'number') && data.b) {
           renderCard(data, false);
           return;
         }
