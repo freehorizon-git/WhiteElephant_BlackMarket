@@ -2324,8 +2324,6 @@
               shareBtn.addEventListener('click', async () => {
                 try {
                   await navigator.share({
-                    title: 'Black Market Dossier',
-                    text: `${entry.guestName}, your confidential White Elephant dossier is ready:`,
                     url: entry.fullUrl
                   });
                 } catch (e) {}
