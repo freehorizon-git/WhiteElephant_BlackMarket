@@ -664,6 +664,15 @@
       cursor: pointer;
     }
     .theme-select:hover, .theme-select:focus { border-color: var(--gold); outline: none; }
+    .sort-dropdown {
+      padding: 5px 8px;
+      font-size: 11px;
+      height: 25px;
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--card-border);
+      color: var(--text);
+    }
+    .sort-dropdown:hover, .sort-dropdown:focus { border-color: var(--gold); color: var(--gold-bright); }
 
     /* THEME 2: Manila Envelope (Light Manila Front -> Dark Shadow Vault Back) */
     .theme-manila .card-front {
@@ -966,12 +975,15 @@
       <div class="gm-workspace">
         <div class="gm-list-pane">
           <div class="gm-pane-header">
-            <div id="gmListActions" style="display:flex; width:100%; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+            <div id="gmListActions" style="display:flex; width:100%; gap:5px; flex-wrap:wrap; justify-content:flex-end; align-items:center;">
               <button type="button" id="balancePotBtn" class="mini-btn action-accent">⚖ Balance Pot</button>
               <button type="button" id="filterStatusBtn" class="mini-btn">Show: All</button>
-              <button type="button" id="sortTierBtn" class="mini-btn">⇅ Tier</button>
-              <button type="button" id="sortPriceBtn" class="mini-btn">⇅ Price</button>
-              <button type="button" id="sortTitleBtn" class="mini-btn">⇅ Title</button>
+              <select id="sortSelect" class="theme-select sort-dropdown">
+                <option value="selected">Sort: Selected</option>
+                <option value="price">Sort: Price</option>
+                <option value="tier">Sort: Tier</option>
+                <option value="title">Sort: Title</option>
+              </select>
               <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
             </div>
           </div>
@@ -997,7 +1009,7 @@
           </div>
 
           <div class="gm-preview-subbar" style="justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-            <button type="button" id="gmRandomizeCardBtn" class="mini-btn btn-disabled" disabled>🎲 Randomize</button>
+            <button type="button" id="gmRandomizeCardBtn" class="mini-btn btn-disabled" disabled>↺ Reset Card</button>
             <div style="display:flex; gap:6px; align-items:center;">
               <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit Card</button>
               <button type="button" id="gmCancelEditBtn" class="mini-btn danger btn-disabled" disabled>Cancel</button>
@@ -1141,49 +1153,48 @@
       { active: true,  tier: "Tier: Wildcard",  price: 10, title: "A Real Head-Scratcher", desc: "\"The highest form of art is watching someone stare at an object for ten full seconds before whispering, ‘Wait… what is this for?’ Manufacture that exact silence.\"" },
       { active: true,  tier: "Tier: Wildcard",  price: 10, title: "Red Flag", desc: "\"Imagine a stranger walking into your apartment, spotting this single object on the table, and quietly backing toward the exit. Purchase that exact misunderstanding.\"" },
       { active: false, tier: "Tier: Wildcard",  price: 10, title: "Suspiciously Specific", desc: "\"Somewhere out there is a hyper-specific Tuesday evening problem that nobody at this party knew they had. Hand them the bizarrely precise solution.\"" },
-      { active: false, tier: "Tier: Wildcard",  price: 10, title: "\"Dirty\"", desc: "\"‘There is nothing quite so delightful as getting one’s hands a little dirty,’ she said, refusing to elaborate. Take that as literally or as shamelessly as you dare.\"" }
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "\"Dirty\"", desc: "\"‘There is nothing quite so delightful as getting one’s hands a little dirty,’ she said, refusing to elaborate. Take that as literally or as shamelessly as you dare.\"" },
+
+      { active: false, tier: "Tier: Jackpot",   price: 65, title: "Velvet Rope", desc: "\"Buy something that screams ‘I know a guy’—an item with unmistakable status, exclusivity, or understated flex appeal.\"" },
+      { active: false, tier: "Tier: Jackpot",   price: 65, title: "First Class Cabin", desc: "An absurdly plush upgrade to travel, lounging, or sleeping that makes coach feel like a distant memory." },
+      { active: false, tier: "Tier: Jackpot",   price: 65, title: "The Alibi", desc: "\"Something sleek, heavy, and impressive enough that if someone spots it on a shelf, they immediately assume the owner has their life together.\"" },
+      { active: false, tier: "Tier: Jackpot",   price: 65, title: "Heavy Metal", desc: "Something made predominantly of solid metal, stone, or glass with undeniable physical heft." },
+      { active: false, tier: "Tier: Jackpot",   price: 65, title: "After Hours", desc: "A centerpiece item built for hosting, pouring, or setting the mood when the lights go low." },
+      { active: false, tier: "Tier: Jackpot",   price: 65, title: "Heirloom Energy", desc: "Something built to outlast its owner—classic, analog, and zero batteries required." },
+
+      { active: false, tier: "Tier: Contender", price: 30, title: "Liquid Courage", desc: "A standout bottle, pour-over ritual, or small-batch beverage upgrade worthy of a special occasion." },
+      { active: false, tier: "Tier: Contender", price: 30, title: "Forbidden Fruit", desc: "Something rich, imported, or unapologetically gourmet that nobody buys for themselves on a Tuesday." },
+      { active: false, tier: "Tier: Contender", price: 30, title: "Main Street Mirage", desc: "Something found in a museum gift shop, apothecary, or boutique that looks twice as expensive as it is." },
+      { active: false, tier: "Tier: Contender", price: 30, title: "Smooth Operator", desc: "A tactile grooming, scent, or self-care upgrade with serious packaging swagger." },
+      { active: false, tier: "Tier: Contender", price: 30, title: "Analog Revival", desc: "A screen-free pastime, game, or desk gadget that immediately draws a crowd at a party." },
+      { active: false, tier: "Tier: Contender", price: 30, title: "Secret Stash", desc: "Something designed to hide, lock, organize, or protect valuables in plain sight." },
+      { active: false, tier: "Tier: Contender", price: 30, title: "Morning After", desc: "The ultimate recovery kit or Sunday-morning luxury for someone who stayed out way too late." },
+
+      { active: false, tier: "Tier: Utility",   price: 20, title: "Pocket Carry", desc: "An everyday pocket or bag essential engineered way better than it has any right to be." },
+      { active: false, tier: "Tier: Utility",   price: 20, title: "Creature Comfort", desc: "Something ridiculously cozy or ergonomic that improves the worst hour of someone's day." },
+      { active: false, tier: "Tier: Utility",   price: 20, title: "Controlled Burn", desc: "Something involving fire, heat, smoke, or spice—handled with plausible deniability." },
+      { active: false, tier: "Tier: Utility",   price: 20, title: "Strictly Business", desc: "A hyper-competent tool, organizer, or kitchen implement that solves a daily annoyance permanently." },
+      { active: false, tier: "Tier: Utility",   price: 20, title: "Late Night Signal", desc: "Something that glows, illuminates, or projects light in an unexpectedly cool way." },
+      { active: false, tier: "Tier: Utility",   price: 20, title: "Crowd Control", desc: "A conversation-starting coffee-table book, deck, or party artifact people can't stop picking up." },
+
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "Plausible Deniability", desc: "\"Buy an object that is 100% innocent on paper, yet impossible to explain cleanly if TSA pulls it out of your carry-on.\"" },
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "Chaotic Good", desc: "Something wildly impractical that somehow still makes the recipient's life measurably better." },
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "Zero Context", desc: "\"Wrap a single item that looks like a prop from a low-budget espionage movie.\"" },
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "Impulse Aisle", desc: "The single most compelling thing you can find near a checkout counter or hardware store endcap." },
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "Mini Boss", desc: "Something absurdly tiny, oversized, or weirdly proportioned compared to its normal everyday version." },
+      { active: false, tier: "Tier: Wildcard",  price: 10, title: "Side Quest", desc: "A weird niche hobby starter or mystery item that forces the recipient to try something new tonight." }
     ];
     const TIERS = ["Tier: Jackpot", "Tier: Contender", "Tier: Utility", "Tier: Wildcard"];
     const TIER_RANK = { "Tier: Jackpot": 1, "Tier: Contender": 2, "Tier: Utility": 3, "Tier: Wildcard": 4 };
     const TIER_WEIGHT = { "Tier: Jackpot": 6.5, "Tier: Contender": 3.0, "Tier: Utility": 2.0, "Tier: Wildcard": 1.0 };
-    const RANDOM_CARD_VAULT = [
-      { tier: "Tier: Jackpot",   price: 65, title: "Velvet Rope", desc: "\"Buy something that screams ‘I know a guy’—an item with unmistakable status, exclusivity, or understated flex appeal.\"" },
-      { tier: "Tier: Jackpot",   price: 65, title: "First Class Cabin", desc: "An absurdly plush upgrade to travel, lounging, or sleeping that makes coach feel like a distant memory." },
-      { tier: "Tier: Jackpot",   price: 65, title: "The Alibi", desc: "\"Something sleek, heavy, and impressive enough that if someone spots it on a shelf, they immediately assume the owner has their life together.\"" },
-      { tier: "Tier: Jackpot",   price: 65, title: "Heavy Metal", desc: "Something made predominantly of solid metal, stone, or glass with undeniable physical heft." },
-      { tier: "Tier: Jackpot",   price: 65, title: "After Hours", desc: "A centerpiece item built for hosting, pouring, or setting the mood when the lights go low." },
-      { tier: "Tier: Jackpot",   price: 65, title: "Heirloom Energy", desc: "Something built to outlast its owner—classic, analog, and zero batteries required." },
-
-      { tier: "Tier: Contender", price: 30, title: "Liquid Courage", desc: "A standout bottle, pour-over ritual, or small-batch beverage upgrade worthy of a special occasion." },
-      { tier: "Tier: Contender", price: 30, title: "Forbidden Fruit", desc: "Something rich, imported, or unapologetically gourmet that nobody buys for themselves on a Tuesday." },
-      { tier: "Tier: Contender", price: 30, title: "Main Street Mirage", desc: "Something found in a museum gift shop, apothecary, or boutique that looks twice as expensive as it is." },
-      { tier: "Tier: Contender", price: 30, title: "Smooth Operator", desc: "A tactile grooming, scent, or self-care upgrade with serious packaging swagger." },
-      { tier: "Tier: Contender", price: 30, title: "Analog Revival", desc: "A screen-free pastime, game, or desk gadget that immediately draws a crowd at a party." },
-      { tier: "Tier: Contender", price: 30, title: "Secret Stash", desc: "Something designed to hide, lock, organize, or protect valuables in plain sight." },
-      { tier: "Tier: Contender", price: 30, title: "Morning After", desc: "The ultimate recovery kit or Sunday-morning luxury for someone who stayed out way too late." },
-
-      { tier: "Tier: Utility",   price: 20, title: "Pocket Carry", desc: "An everyday pocket or bag essential engineered way better than it has any right to be." },
-      { tier: "Tier: Utility",   price: 20, title: "Creature Comfort", desc: "Something ridiculously cozy or ergonomic that improves the worst hour of someone's day." },
-      { tier: "Tier: Utility",   price: 20, title: "Controlled Burn", desc: "Something involving fire, heat, smoke, or spice—handled with plausible deniability." },
-      { tier: "Tier: Utility",   price: 20, title: "Strictly Business", desc: "A hyper-competent tool, organizer, or kitchen implement that solves a daily annoyance permanently." },
-      { tier: "Tier: Utility",   price: 20, title: "Late Night Signal", desc: "Something that glows, illuminates, or projects light in an unexpectedly cool way." },
-      { tier: "Tier: Utility",   price: 20, title: "Crowd Control", desc: "A conversation-starting coffee-table book, deck, or party artifact people can't stop picking up." },
-
-      { tier: "Tier: Wildcard",  price: 10, title: "Plausible Deniability", desc: "\"Buy an object that is 100% innocent on paper, yet impossible to explain cleanly if TSA pulls it out of your carry-on.\"" },
-      { tier: "Tier: Wildcard",  price: 10, title: "Chaotic Good", desc: "Something wildly impractical that somehow still makes the recipient's life measurably better." },
-      { tier: "Tier: Wildcard",  price: 10, title: "Zero Context", desc: "\"Wrap a single item that looks like a prop from a low-budget espionage movie.\"" },
-      { tier: "Tier: Wildcard",  price: 10, title: "Impulse Aisle", desc: "The single most compelling thing you can find near a checkout counter or hardware store endcap." },
-      { tier: "Tier: Wildcard",  price: 10, title: "Mini Boss", desc: "Something absurdly tiny, oversized, or weirdly proportioned compared to its normal everyday version." },
-      { tier: "Tier: Wildcard",  price: 10, title: "Side Quest", desc: "A weird niche hobby starter or mystery item that forces the recipient to try something new tonight." }
-    ];
 
     let state = loadState();
     let selectedIdx = 0;
     let selectedGameIdx = 0;
     let isEditingSelected = false;
     let editSnapshot = null;
-    let sortField = null;
-    let sortDir = 'asc';
+    let sortField = 'selected';
+    let sortDir = 'desc';
     let filterMode = 'all'; // 'all' | 'selected' | 'deselected'
 
 
@@ -1369,20 +1380,23 @@
         filterBtn.classList.add('sort-active');
       }
 
-      // 4. Automatically sort by Price descending (setting sortField='price' and sortDir='asc' so sortPrompts flips to 'desc')
+      // 4. Automatically sort by Price descending
       sortField = 'price';
-      sortDir = 'asc';
-      sortPrompts('price');
+      sortDir = 'desc';
+      sortPrompts('price', 'desc');
 
       document.getElementById('gmValidationMsg').classList.add('hidden');
     }
     
-    function sortPrompts(field) {
-      if (sortField === field) {
+    function sortPrompts(field, explicitDir) {
+      if (explicitDir) {
+        sortDir = explicitDir;
+        sortField = field;
+      } else if (sortField === field) {
         sortDir = sortDir === 'asc' ? 'desc' : 'asc';
       } else {
         sortField = field;
-        sortDir = 'asc';
+        sortDir = field === 'price' || field === 'selected' ? 'desc' : 'asc';
       }
 
       const selectedItem = state.prompts[selectedIdx];
@@ -1392,6 +1406,22 @@
         const titleA = (a.title || '').replace(/^["“'‘]+/, '').toLowerCase();
         const titleB = (b.title || '').replace(/^["“'‘]+/, '').toLowerCase();
 
+        if (field === 'selected') {
+          // Primary: active (true first on desc)
+          const activeA = a.active ? 1 : 0;
+          const activeB = b.active ? 1 : 0;
+          if (activeA !== activeB) return (activeA - activeB) * mult;
+          // Secondary: Price (high to low)
+          const priceA = Number(a.price) || 0;
+          const priceB = Number(b.price) || 0;
+          if (priceA !== priceB) return priceB - priceA;
+          // Tertiary: Tier (Jackpot to Wildcard)
+          const rankA = TIER_RANK[a.tier] || 99;
+          const rankB = TIER_RANK[b.tier] || 99;
+          if (rankA !== rankB) return rankA - rankB;
+          // Quaternary: Title (A to Z)
+          return titleA.localeCompare(titleB);
+        }
         if (field === 'title') {
           return titleA.localeCompare(titleB) * mult;
         }
@@ -1405,6 +1435,9 @@
           const priceA = Number(a.price) || 0;
           const priceB = Number(b.price) || 0;
           if (priceA !== priceB) return (priceA - priceB) * mult;
+          const rankA = TIER_RANK[a.tier] || 99;
+          const rankB = TIER_RANK[b.tier] || 99;
+          if (rankA !== rankB) return rankA - rankB;
           return titleA.localeCompare(titleB);
         }
         return 0;
@@ -1415,28 +1448,15 @@
         if (newIdx !== -1) selectedIdx = newIdx;
       }
 
-      updateSortButtons();
+      updateSortDropdown();
       renderGMList();
       saveState(false);
     }
 
-    function updateSortButtons() {
-      const map = [
-        { id: 'sortTierBtn', field: 'tier', label: 'Tier' },
-        { id: 'sortPriceBtn', field: 'price', label: 'Price' },
-        { id: 'sortTitleBtn', field: 'title', label: 'Title' }
-      ];
-      map.forEach(btnInfo => {
-        const btn = document.getElementById(btnInfo.id);
-        if (!btn) return;
-        if (sortField === btnInfo.field) {
-          btn.classList.add('sort-active');
-          btn.textContent = (sortDir === 'asc' ? '▲ ' : '▼ ') + btnInfo.label;
-        } else {
-          btn.classList.remove('sort-active');
-          btn.textContent = '⇅ ' + btnInfo.label;
-        }
-      });
+    function updateSortDropdown() {
+      const sel = document.getElementById('sortSelect');
+      if (!sel) return;
+      if (sortField) sel.value = sortField;
     }
       
     function renderGMList() {
@@ -1556,31 +1576,34 @@
       containerEl.appendChild(box);
     }
     
-    function randomizeSelectedCard() {
+    function resetSelectedCard() {
       if (!isEditingSelected) return;
       const item = state.prompts[selectedIdx];
       if (!item) return;
 
-      const combinedVault = [...DEFAULT_PROMPTS, ...RANDOM_CARD_VAULT];
-      const usedTitles = new Set(
-        state.prompts.map(p => (p.title || '').trim().toLowerCase())
-      );
-      let pool = combinedVault.filter(
-        c => !usedTitles.has(c.title.trim().toLowerCase())
-      );
-      if (pool.length === 0) {
-        pool = combinedVault.filter(
-          c => c.title.trim().toLowerCase() !== (item.title || '').trim().toLowerCase()
+      if (item.custom) {
+        item.tier = 'Tier: Contender';
+        item.price = 30;
+        item.title = 'Custom Directive';
+        item.desc = 'Write your custom shopping constraint here.';
+      } else {
+        const orig = DEFAULT_PROMPTS.find(
+          dp => dp.title === item.title || (dp.desc && dp.desc === item.desc)
         );
+        if (orig) {
+          item.tier = orig.tier;
+          item.price = orig.price;
+          item.title = orig.title;
+          item.desc = orig.desc;
+        }
       }
 
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      if (!pick) return;
-
-      item.tier = pick.tier;
-      item.price = pick.price;
-      item.title = pick.title;
-      item.desc = pick.desc;
+      editSnapshot = {
+        tier: item.tier,
+        price: item.price,
+        title: item.title,
+        desc: item.desc
+      };
 
       renderGMList();
     }
@@ -1620,7 +1643,11 @@
         cancelBtn.classList.toggle('btn-disabled', !isEditingSelected);
       }
 
-      delBtn.classList.remove('hidden');
+      if (item.custom) {
+        delBtn.classList.remove('hidden');
+      } else {
+        delBtn.classList.add('hidden');
+      }
 
       cardEl.innerHTML = `
         <div>
@@ -2674,7 +2701,8 @@
       document.getElementById('dossierView').classList.add('hidden');
       document.getElementById('gmView').classList.remove('hidden');
       setGmFace(false);
-      renderGMList();
+      updateSortDropdown();
+      sortPrompts(sortField || 'selected', sortDir || 'desc');
     }
 
     async function route() {
@@ -2745,15 +2773,15 @@
       renderGMList();
     });
 
-    document.getElementById('gmRandomizeCardBtn').addEventListener('click', randomizeSelectedCard);
+    document.getElementById('gmRandomizeCardBtn').addEventListener('click', resetSelectedCard);
 
     document.getElementById('gmDeleteCardBtn').addEventListener('click', () => {
       const item = state.prompts[selectedIdx];
-      if (!item) return;
+      if (!item || !item.custom) return;
 
       const cardTitle = (item.title || 'Untitled Directive').trim();
       const ok = window.confirm(
-        `Delete "${cardTitle}" from your terminal deck?\n\nYou can still recover built-in prompts later via Randomize or Reset Terminal.`
+        `Permanently delete custom card "${cardTitle}" from your terminal deck?`
       );
       if (!ok) return;
 
@@ -2785,9 +2813,9 @@
 
     document.getElementById('balancePotBtn').addEventListener('click', balanceSelectedPot);
     document.getElementById('filterStatusBtn').addEventListener('click', cycleFilterMode);
-    document.getElementById('sortTierBtn').addEventListener('click', () => sortPrompts('tier'));
-    document.getElementById('sortTitleBtn').addEventListener('click', () => sortPrompts('title'));
-    document.getElementById('sortPriceBtn').addEventListener('click', () => sortPrompts('price'));
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      sortPrompts(e.target.value);
+    });
     
     document.getElementById('addCardBtn').addEventListener('click', () => {
       const newCard = {
@@ -2821,8 +2849,8 @@
       state = { players: 10, buyIn: 30, venmoHandle: '', theme: 'obsidian', confirmedGames: [], nextGameNumber: 1, prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
       selectedIdx = 0;
       isEditingSelected = false;
-      sortField = null;
-      sortDir = 'asc';
+      sortField = 'selected';
+      sortDir = 'desc';
       filterMode = 'all';
 
       const filterBtn = document.getElementById('filterStatusBtn');
@@ -2830,9 +2858,8 @@
         filterBtn.textContent = 'Show: All';
         filterBtn.classList.remove('sort-active');
       }
-      if (typeof updateSortButtons === 'function') updateSortButtons();
-
-      renderGMList();
+      updateSortDropdown();
+      sortPrompts('selected', 'desc');
     });
     
     document.getElementById('venmoHandleInput').addEventListener('input', () => { saveState(false); });
