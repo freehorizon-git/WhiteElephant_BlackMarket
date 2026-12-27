@@ -1010,6 +1010,7 @@
               </select>
             </div>
             <div style="display:flex; gap:6px;">
+              <button type="button" id="gmDuplicateCardBtn" class="mini-btn">Duplicate</button>
               <button type="button" id="gmDeleteCardBtn" class="mini-btn danger hidden">Delete</button>
             </div>
           </div>
@@ -1636,6 +1637,7 @@
       const cardEl = document.getElementById('gmPreviewCard');
       const flipBtn = document.getElementById('gmFlipCardBtn');
       const editBtn = document.getElementById('gmEditToggleBtn');
+      const dupBtn = document.getElementById('gmDuplicateCardBtn');
       const delBtn = document.getElementById('gmDeleteCardBtn');
       const item = state.prompts[selectedIdx];
 
@@ -1643,12 +1645,18 @@
         cardEl.innerHTML = '';
         flipBtn.classList.add('hidden');
         editBtn.classList.add('hidden');
+        if (dupBtn) dupBtn.classList.add('hidden');
         delBtn.classList.add('hidden');
         return;
       }
 
       flipBtn.classList.remove('hidden');
       editBtn.classList.remove('hidden');
+      if (dupBtn) {
+        dupBtn.classList.remove('hidden');
+        dupBtn.disabled = isEditingSelected;
+        dupBtn.classList.toggle('btn-disabled', isEditingSelected);
+      }
       wrapperEl.classList.toggle('editing', isEditingSelected);
       if (isEditingSelected) wrapperEl.classList.add('revealed');
 
@@ -2798,6 +2806,42 @@
 
     document.getElementById('gmRandomizeCardBtn').addEventListener('click', resetSelectedCard);
 
+    document.getElementById('gmDuplicateCardBtn').addEventListener('click', () => {
+      if (isEditingSelected) return;
+      const item = state.prompts[selectedIdx];
+      if (!item) return;
+
+      const duplicateCard = {
+        active: false,
+        custom: true,
+        tier: item.tier,
+        price: item.price,
+        title: item.title,
+        desc: item.desc
+      };
+
+      const insertIdx = selectedIdx + 1;
+      state.prompts.splice(insertIdx, 0, duplicateCard);
+      selectedIdx = insertIdx;
+      isEditingSelected = false;
+      editSnapshot = null;
+
+      if (filterMode === 'selected') {
+        filterMode = 'all';
+        const filterBtn = document.getElementById('filterStatusBtn');
+        if (filterBtn) {
+          filterBtn.textContent = 'Show: All';
+          filterBtn.classList.remove('sort-active');
+        }
+      }
+
+      const wrapper = document.getElementById('gmPreviewWrapper');
+      if (wrapper) wrapper.classList.add('revealed');
+
+      renderGMList();
+      saveState(false);
+    });
+
     document.getElementById('gmDeleteCardBtn').addEventListener('click', () => {
       const item = state.prompts[selectedIdx];
       if (!item || !item.custom) return;
@@ -2846,7 +2890,7 @@
     
     document.getElementById('addCardBtn').addEventListener('click', () => {
       const newCard = {
-        active: true,
+        active: false,
         custom: true,
         tier: 'Tier: Contender',
         price: 30,
@@ -2862,6 +2906,16 @@
         desc: newCard.desc
       };
       isEditingSelected = true;
+
+      if (filterMode === 'selected') {
+        filterMode = 'all';
+        const filterBtn = document.getElementById('filterStatusBtn');
+        if (filterBtn) {
+          filterBtn.textContent = 'Show: All';
+          filterBtn.classList.remove('sort-active');
+        }
+      }
+
       renderGMList();
       saveState(false);
     });
