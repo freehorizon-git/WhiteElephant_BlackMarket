@@ -662,15 +662,20 @@
       font-family: 'Courier Prime', monospace;
       font-size: 11.5px;
       cursor: pointer;
+      color-scheme: dark;
     }
     .theme-select:hover, .theme-select:focus { border-color: var(--gold); outline: none; }
+    .theme-select option, .sort-dropdown option, .inline-select option {
+      background: #0b0c0f;
+      color: var(--gold-bright);
+    }
     .sort-dropdown {
       padding: 5px 8px;
       font-size: 11px;
       height: 25px;
-      background: rgba(255, 255, 255, 0.05);
+      background: #0b0c0f;
       border-color: var(--card-border);
-      color: var(--text);
+      color: var(--gold-bright);
     }
     .sort-dropdown:hover, .sort-dropdown:focus { border-color: var(--gold); color: var(--gold-bright); }
 
@@ -1199,6 +1204,10 @@
 
 
 
+    function buildDefaultPrompts() {
+      return DEFAULT_PROMPTS.map((p, idx) => ({ ...p, defaultIdx: idx }));
+    }
+
     function loadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -1207,6 +1216,14 @@
           if (typeof saved.venmoHandle !== 'string') saved.venmoHandle = '';
           if (!Array.isArray(saved.confirmedGames)) saved.confirmedGames = [];
           if (!saved.nextGameNumber) saved.nextGameNumber = saved.confirmedGames.length + 1;
+          saved.prompts.forEach((item, idx) => {
+            if (!item.custom && typeof item.defaultIdx !== 'number') {
+              const matchedIdx = DEFAULT_PROMPTS.findIndex(
+                dp => dp.title === item.title || (dp.desc && dp.desc === item.desc)
+              );
+              item.defaultIdx = matchedIdx !== -1 ? matchedIdx : idx;
+            }
+          });
           return saved;
         }
       } catch (e) {}
@@ -1217,7 +1234,7 @@
         theme: 'obsidian',
         confirmedGames: [],
         nextGameNumber: 1,
-        prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS))
+        prompts: buildDefaultPrompts()
       };
     }
 
@@ -1587,9 +1604,9 @@
         item.title = 'Custom Directive';
         item.desc = 'Write your custom shopping constraint here.';
       } else {
-        const orig = DEFAULT_PROMPTS.find(
-          dp => dp.title === item.title || (dp.desc && dp.desc === item.desc)
-        );
+        const orig = typeof item.defaultIdx === 'number'
+          ? DEFAULT_PROMPTS[item.defaultIdx]
+          : DEFAULT_PROMPTS.find(dp => dp.title === item.title || (dp.desc && dp.desc === item.desc));
         if (orig) {
           item.tier = orig.tier;
           item.price = orig.price;
@@ -2846,7 +2863,7 @@
       if (!ok) return;
 
       localStorage.removeItem(STORAGE_KEY);
-      state = { players: 10, buyIn: 30, venmoHandle: '', theme: 'obsidian', confirmedGames: [], nextGameNumber: 1, prompts: JSON.parse(JSON.stringify(DEFAULT_PROMPTS)) };
+      state = { players: 10, buyIn: 30, venmoHandle: '', theme: 'obsidian', confirmedGames: [], nextGameNumber: 1, prompts: buildDefaultPrompts() };
       selectedIdx = 0;
       isEditingSelected = false;
       sortField = 'selected';
