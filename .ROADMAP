@@ -1,0 +1,35 @@
+# Project Roadmap: Black Market Exchange & Gift Exchange Engine.  NOTE - this is subject to change.
+
+## Now: v1.0 — Core Loop & Live Playtest (Locked on `main`)
+*Goal: Validate the pooled asymmetric pot economy, blind-GM guardrails, and pre-event procurement flow in a real live exchange (Mid-January).*
+- [x] Tier-weighted pot balancing algorithm (`6.5 : 3.0 : 2.0 : 1.0`) with exact whole-dollar rounding
+- [x] Stateless `#z...` (`deflate-raw` + Base64) self-contained operative dossier links
+- [x] 3D card breach animations & multiple visual dossier themes
+- [x] Blind-GM Launchpad with guest chain-of-custody locks, Venmo buy-in tracking, and `$•••` masked payouts until `End Game`
+- [x] SHA-256 GM Clearance Gate (`?gm=...` bookmark auto-unlock)
+- [ ] **Mid-January Playtest:** Observe real table dynamics, steal frequency across tiers, opaque-wrapping compliance, and guest clarity around buy-in vs. reimbursement
+
+---
+
+## Next: v2.0 — Architecture, UX Decluttering & Durable Storage (`v2-dev`)
+*Goal: Reduce first-time GM cognitive load, modularize the codebase, and protect game state against browser cookie/history deletion.*
+- [ ] **Codebase Modularization:** Split monolithic `index.html` into native ES modules (`styles.css`, `prompts.js`, `pot-math.js`, `storage.js`, `app.js`) with zero build-step overhead
+- [ ] **Progressive Disclosure & UX Decluttering:**
+  - Hide secondary card controls (`Randomize`, `Cancel`) until `Edit Card` is active
+  - Consolidate list sort controls into a single compact selector
+  - Add a dismissible 3-step Quick-Start onboarding guide for first-time GMs
+- [ ] **Durable Backup & Sync:**
+  - **Stage 1:** One-click `.json` Export / Import backup on the Launchpad
+  - **Stage 2:** Local-first + optional Magic-Link / Google Sign-In cloud sync (Cloudflare D1 or Supabase) for seamless desktop-to-mobile GM continuity
+- [ ] **Multi-Variant Mode Selector:** Expand from a single ruleset into a modular Gift Exchange Engine supporting:
+  - *Classic White Elephant* (equal flat budget, zero pot reimbursement)
+  - *Black Market Edition* (asymmetric pot + escrow reimbursement)
+  - *Chaos / Prompt-Only Mode* (flat budget + creative shopping directives)
+
+---
+
+## Later / Parking Lot: v2.5+ — Tactile Extensions & Optional Live Companion
+*Goal: Support day-of table mechanics without forcing screens into players' hands during in-person parties.*
+- [ ] **Printable Day-Of Kit (Screen-Free Table Option):** Generate printable PDF/card sheets for physical *Secret Rule Cards* (*The Vault*, *The Coup*, *Robin Hood*, *The Veto*), *Pass Tokens*, and turn-order slips
+- [ ] **Optional Live Exchange Console (For Remote / Digital Swaps):** Real-time WebSocket room state with phase-aware player links (`procurement` -> `live`), live steal counters, card activation broadcasts, and Playing-GM handicap enforcement
+- [ ] **Custom Domain & Portfolio Case Study:** Migrate to a custom domain post-event and publish a systems-design post-mortem backed by real playtest findings
