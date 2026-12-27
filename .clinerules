@@ -1,0 +1,5 @@
+# Project Rules: Black Market White Elephant
+- NEVER push to or modify `main`. Always work on feature branches off `v2-dev`.
+- Before editing code, explain the architectural reasoning, UX trade-offs, and any state-management impacts in plain language.
+- Keep edits surgical and minimal; preserve existing CSS variables, 3D card flip transitions, and `#z...` deflate-raw URL payload compatibility.
+- Do not add build tools or npm dependencies unless explicitly requested.
