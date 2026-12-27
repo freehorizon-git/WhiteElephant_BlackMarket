@@ -966,12 +966,12 @@
       <div class="gm-workspace">
         <div class="gm-list-pane">
           <div class="gm-pane-header">
-            <div style="display:flex; width:100%; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+            <div id="gmListActions" style="display:flex; width:100%; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
               <button type="button" id="balancePotBtn" class="mini-btn action-accent">⚖ Balance Pot</button>
               <button type="button" id="filterStatusBtn" class="mini-btn">Show: All</button>
               <button type="button" id="sortTierBtn" class="mini-btn">⇅ Tier</button>
-              <button type="button" id="sortTitleBtn" class="mini-btn">⇅ Title</button>
               <button type="button" id="sortPriceBtn" class="mini-btn">⇅ Price</button>
+              <button type="button" id="sortTitleBtn" class="mini-btn">⇅ Title</button>
               <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
             </div>
           </div>
@@ -1423,8 +1423,8 @@
     function updateSortButtons() {
       const map = [
         { id: 'sortTierBtn', field: 'tier', label: 'Tier' },
-        { id: 'sortTitleBtn', field: 'title', label: 'Title' },
-        { id: 'sortPriceBtn', field: 'price', label: 'Price' }
+        { id: 'sortPriceBtn', field: 'price', label: 'Price' },
+        { id: 'sortTitleBtn', field: 'title', label: 'Title' }
       ];
       map.forEach(btnInfo => {
         const btn = document.getElementById(btnInfo.id);
@@ -1508,6 +1508,21 @@
 
       renderInlinePreview();
       updateStats();
+      syncListHeaderInset();
+    }
+
+    function syncListHeaderInset() {
+      const actions = document.getElementById('gmListActions');
+      const list = document.getElementById('promptList');
+      if (!actions || !list) return;
+
+      if (window.innerWidth <= 560) {
+        actions.style.paddingRight = '0px';
+        return;
+      }
+
+      const scrollbarWidth = Math.max(0, list.offsetWidth - list.clientWidth);
+      actions.style.paddingRight = (scrollbarWidth + 4) + 'px';
     }
 
     function renderCardVenmoBlock(containerEl, venmoHandle, buyInAmount, gameTitle) {
@@ -2821,6 +2836,7 @@
     });
     
     document.getElementById('venmoHandleInput').addEventListener('input', () => { saveState(false); });
+    window.addEventListener('resize', syncListHeaderInset);
 
     document.getElementById('enterLaunchpadBtn').addEventListener('click', () => {
       renderLaunchpad();
