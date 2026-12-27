@@ -290,7 +290,7 @@
     .mini-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
     .mini-btn.danger:hover { border-color: var(--crimson); color: #ff8787; }
 
-    .gm-workspace { display: grid; grid-template-columns: 1fr 480px; gap: 18px; align-items: start; margin-bottom: 36px; }
+    .gm-workspace { display: grid; grid-template-columns: 1fr 480px; gap: 18px; align-items: stretch; margin-bottom: 36px; }
     .launchpad-workspace { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
     /* 3D Terminal <-> Launchpad Flip Shell */
     .gm-flip-stage {
@@ -335,6 +335,8 @@
     .gm-list-pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     .gm-pane-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; }
     .prompt-list { max-height: 580px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+    /* Terminal list fills its stretched column so its bottom edge aligns with the preview card */
+    #promptList { flex: 1 1 auto; min-height: 0; max-height: none; }
 
     .prompt-row-btn {
       display: flex;
@@ -861,7 +863,7 @@
     @media (max-width: 920px) {
       .gm-workspace, .launchpad-workspace { grid-template-columns: 1fr; }
       .gm-footer-grid { grid-template-columns: 1fr; gap: 10px; }
-      .prompt-list { max-height: 300px; }
+      .prompt-list, #promptList { max-height: 300px; }
       .launchpad-links-scroll { max-height: none; overflow-y: visible; }
       .gm-controls { grid-template-columns: 1fr; }
     }
