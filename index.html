@@ -989,6 +989,7 @@
                 <option value="tier">Sort: Tier</option>
                 <option value="title">Sort: Title</option>
               </select>
+              <button type="button" id="sortDirBtn" class="mini-btn" title="Toggle sort direction">▼</button>
               <button type="button" id="addCardBtn" class="mini-btn">+ Add Card</button>
             </div>
           </div>
@@ -1472,8 +1473,13 @@
 
     function updateSortDropdown() {
       const sel = document.getElementById('sortSelect');
-      if (!sel) return;
-      if (sortField) sel.value = sortField;
+      if (sel && sortField) sel.value = sortField;
+
+      const dirBtn = document.getElementById('sortDirBtn');
+      if (dirBtn) {
+        dirBtn.textContent = sortDir === 'asc' ? '▲' : '▼';
+        dirBtn.title = sortDir === 'asc' ? 'Sort Direction: Ascending (Click to reverse)' : 'Sort Direction: Descending (Click to reverse)';
+      }
     }
       
     function renderGMList() {
@@ -2832,6 +2838,10 @@
     document.getElementById('filterStatusBtn').addEventListener('click', cycleFilterMode);
     document.getElementById('sortSelect').addEventListener('change', (e) => {
       sortPrompts(e.target.value);
+    });
+    document.getElementById('sortDirBtn').addEventListener('click', () => {
+      const nextDir = sortDir === 'asc' ? 'desc' : 'asc';
+      sortPrompts(sortField || 'selected', nextDir);
     });
     
     document.getElementById('addCardBtn').addEventListener('click', () => {
