@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Black Market Exchange // Confidential Dossier</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 
@@ -83,7 +83,7 @@
         <div class="gm-list-pane">
           <div class="gm-pane-header">
             <div id="gmListActions" style="display:flex; width:100%; gap:5px; flex-wrap:wrap; justify-content:flex-start; align-items:center;">
-              <button type="button" id="balancePotBtn" class="mini-btn action-accent" title="Price the selected cards to the pot; auto-selects or trims cards when the count doesn't match Target Players">⚖ Balance / Deal</button>
+              <button type="button" id="balancePotBtn" class="mini-btn action-accent" title="Price the selected cards to the pot; auto-picks or trims cards when the count doesn't match Target Players">⚖ Balance / Auto-Pick</button>
               <button type="button" id="filterStatusBtn" class="mini-btn">Show: All</button>
               <select id="sortSelect" class="theme-select sort-dropdown">
                 <option value="selected">Sort: Selected</option>
@@ -101,8 +101,8 @@
         </div>
 
         <div class="gm-preview-pane">
-          <div class="gm-preview-toolbar">
-            <div style="display:flex; align-items:center; gap:6px;">
+          <div class="gm-preview-head">
+            <div class="gm-preview-theme">
               <label for="cardThemeSelect" class="gm-preview-label">Theme:</label>
               <select id="cardThemeSelect" class="theme-select">
                 <option value="obsidian">Obsidian Dossier (Default)</option>
@@ -111,21 +111,14 @@
                 <option value="declassified">Declassified Paper (Light Back)</option>
               </select>
             </div>
-            <div style="display:flex; gap:6px;">
-              <button type="button" id="gmDeleteCardBtn" class="mini-btn danger hidden">Delete</button>
-            </div>
-          </div>
-
-          <div class="gm-preview-subbar" style="justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-            <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" id="gmDeleteCardBtn" class="mini-btn danger btn-disabled" disabled>Delete</button>
+            <div class="gm-preview-actions">
               <button type="button" id="gmRandomizeCardBtn" class="mini-btn btn-disabled" disabled>↺ Reset Card</button>
               <button type="button" id="gmEditToggleBtn" class="mini-btn">Edit Card</button>
               <button type="button" id="gmCancelEditBtn" class="mini-btn danger btn-disabled" disabled>Cancel</button>
               <button type="button" id="gmFlipCardBtn" class="mini-btn">Flip Card</button>
             </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" id="gmDuplicateCardBtn" class="mini-btn">Duplicate</button>
-            </div>
+            <button type="button" id="gmDuplicateCardBtn" class="mini-btn">Duplicate</button>
           </div>
 
           <div id="gmPreviewWrapper" class="gm-inline-wrapper revealed">
@@ -300,7 +293,7 @@
     const TIER_WEIGHT = { "Tier: Jackpot": 6.5, "Tier: Contender": 3.0, "Tier: Utility": 2.0, "Tier: Wildcard": 1.0 };
 
     // Deck-independent tier template. Ratio taken from the default 10-player hand (2/3/3/2),
-    // so the "Balance / Deal" shape never drifts when prompts are added or edited.
+    // so the "Balance / Auto-Pick" shape never drifts when prompts are added or edited.
     const TIER_RATIO = [0.20, 0.30, 0.30, 0.20]; // Jackpot, Contender, Utility, Wildcard
     const TIER_INDEX = { "Tier: Jackpot": 0, "Tier: Contender": 1, "Tier: Utility": 2, "Tier: Wildcard": 3 };
 
@@ -626,7 +619,7 @@
       document.getElementById('gmValidationMsg').classList.add('hidden');
     }
 
-    // Combined "Balance / Deal" action: price the active set to the pot, auto-selecting or
+    // Combined "Balance / Auto-Pick" action: price the active set to the pot, auto-selecting or
     // trimming cards (behind a confirmation) whenever the count doesn't match Target Players.
     function balanceOrDealPot() {
       const msgEl = document.getElementById('gmValidationMsg');
@@ -929,7 +922,7 @@
         flipBtn.classList.add('hidden');
         editBtn.classList.add('hidden');
         if (dupBtn) dupBtn.classList.add('hidden');
-        delBtn.classList.add('hidden');
+        if (delBtn) { delBtn.disabled = true; delBtn.classList.add('btn-disabled'); }
         return;
       }
 
@@ -957,10 +950,10 @@
         cancelBtn.classList.toggle('btn-disabled', !isEditingSelected);
       }
 
-      if (item.custom) {
-        delBtn.classList.remove('hidden');
-      } else {
-        delBtn.classList.add('hidden');
+      if (delBtn) {
+        const canDelete = !!item.custom;
+        delBtn.disabled = !canDelete;
+        delBtn.classList.toggle('btn-disabled', !canDelete);
       }
 
       cardEl.innerHTML = `
@@ -1110,10 +1103,10 @@
         errors.push('Set at least 2 Target Players and a Buy-In greater than $0.');
       }
       if (selectedCount !== targetPlayers) {
-        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}). Use Balance / Deal to auto-select or trim cards.`);
+        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}). Use Balance / Auto-Pick to auto-select or trim cards.`);
       }
       if (allocatedPot !== targetPot) {
-        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance / Deal.`);
+        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance / Auto-Pick.`);
       }
       const hasIncompleteCard = activeItems.some(
         p => !(p.title || '').trim() || !(p.desc || '').trim() || (Math.round(Number(p.price)) || 0) <= 0
@@ -1282,10 +1275,10 @@
         errors.push('Set at least 2 Target Players and a Buy-In greater than $0.');
       }
       if (selectedCount !== targetPlayers) {
-        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}). Use Balance / Deal to auto-select or trim cards.`);
+        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}). Use Balance / Auto-Pick to auto-select or trim cards.`);
       }
       if (allocatedPot !== targetPot) {
-        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance / Deal.`);
+        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance / Auto-Pick.`);
       }
       const hasIncompleteCard = activeItems.some(
         p => !(p.title || '').trim() || !(p.desc || '').trim() || (Math.round(Number(p.price)) || 0) <= 0
@@ -1352,6 +1345,7 @@
 
       if (state.confirmedGames.length === 0) {
         const empty = document.createElement('div');
+        empty.className = 'launchpad-empty-state';
         empty.style.cssText = 'padding: 20px 14px; text-align: center; color: var(--muted); font-size: 12.5px; border: 1px dashed var(--card-border); border-radius: 8px; line-height: 1.5;';
         empty.textContent = 'No confirmed games yet. Return to the Terminal and click "Confirm Market Settings and Operatives" to log a game session.';
         listEl.appendChild(empty);
@@ -1521,7 +1515,7 @@
       const game = state.confirmedGames[selectedGameIdx];
       if (!game) {
         pane.innerHTML = `
-          <div class="manifest-box" style="text-align:center; color:var(--muted); font-size:12.5px; padding:32px 18px;">
+          <div class="manifest-box launchpad-empty-state" style="text-align:center; color:var(--muted); font-size:12.5px; padding:32px 18px;">
             Select or confirm a game on the left to inspect its official manifest and deploy operative links.
           </div>
         `;

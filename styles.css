@@ -284,7 +284,14 @@
     .mini-btn.danger:hover { border-color: var(--crimson); color: #ff8787; }
 
     .gm-workspace { display: grid; grid-template-columns: 1fr 480px; gap: 18px; align-items: start; margin-bottom: 36px; }
-    .launchpad-workspace { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+    /* Two Launchpad columns share a single row height so the Confirmed Games list bubble and the
+       Deployment Brief manifest box bottom-align, whichever column happens to be taller. */
+    .launchpad-workspace { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: stretch; }
+    .launchpad-workspace .gm-list-pane > :last-child { flex: 1 1 auto; }
+    #launchpadManifestPane { display: flex; flex-direction: column; }
+    #launchpadManifestPane > .manifest-box { flex: 1 1 auto; }
+    /* Empty placeholders stretch to fill whichever column is taller and centre their copy */
+    .launchpad-empty-state { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
     /* 3D Terminal <-> Launchpad Flip Shell */
     .gm-flip-stage {
       perspective: 1800px;
@@ -643,8 +650,25 @@
 
     /* Right-hand inline preview pane */
     .gm-preview-pane { display: flex; flex-direction: column; gap: 8px; perspective: 1200px; }
-    .gm-preview-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; }
-    .gm-preview-subbar { display: flex; justify-content: flex-end; align-items: center; }
+    /* Two-row action header: Theme (row 1, left) + matched Delete/Duplicate stack (right column).
+       Rows already existed (Theme row + button row), so the pair adds no height and the card never shifts. */
+    .gm-preview-head {
+      display: grid;
+      grid-template-columns: auto auto;
+      column-gap: 6px;
+      row-gap: 8px;
+      justify-content: center;
+      align-items: end;
+    }
+    .gm-preview-theme, .gm-preview-actions { display: flex; gap: 6px; align-items: center; }
+    /* Explicit cells so hiding an item (display:none) can never shift its siblings.
+       Rows 1/2 already exist (Theme row + button row); row 1 is pinned to the old toolbar height. */
+    .gm-preview-theme { grid-column: 1; grid-row: 1; min-height: 28px; }
+    #gmDeleteCardBtn { grid-column: 2; grid-row: 1; }
+    .gm-preview-actions { grid-column: 1; grid-row: 2; }
+    #gmDuplicateCardBtn { grid-column: 2; grid-row: 2; }
+    /* Only the direct grid children (Delete + Duplicate) stretch to share the right column width */
+    .gm-preview-head > .mini-btn { justify-self: stretch; width: 100%; min-width: 0; }
     .gm-preview-label { font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); }
     .theme-select {
       background: #0b0c0f;
@@ -882,8 +906,12 @@
       .gm-pane-header { flex-direction: column; align-items: stretch; gap: 6px; }
       .gm-pane-header > div { justify-content: flex-start !important; }
 
-      /* Allow the preview toolbar (Theme dropdown + Edit Card) to wrap cleanly */
-      .gm-preview-toolbar { flex-wrap: wrap; gap: 8px; }
+      /* Single-column stacking (explicit rows so hiding an item can't shift others) */
+      .gm-preview-head { grid-template-columns: 1fr; }
+      .gm-preview-theme { grid-column: 1; grid-row: 1; }
+      .gm-preview-actions { grid-column: 1; grid-row: 2; flex-wrap: wrap; }
+      #gmDeleteCardBtn { grid-column: 1; grid-row: 3; justify-self: start; width: auto; min-width: 96px; }
+      #gmDuplicateCardBtn { grid-column: 1; grid-row: 4; justify-self: start; width: auto; min-width: 96px; }
       .theme-select { max-width: 195px; }
 
       /* Prevent long prompts from overflowing the bottom of the card on narrow phones */
