@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Black Market Exchange // Confidential Dossier</title>
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 
@@ -178,6 +178,67 @@
 
         </div>
 
+      </div>
+    </div>
+
+
+    <!-- DAY-OF LIVE EXCHANGE CONSOLE (visual-shell prototype) -->
+    <div id="liveView" class="live-view hidden">
+      <div class="live-topbar">
+        <div>
+          <h2 class="front-title" id="liveGameName" style="margin-bottom:4px;">Live Exchange</h2>
+          <p class="front-sub live-sub">Day-of operation console. Seat operatives, track wrapped gifts, and log each turn.</p>
+        </div>
+        <button type="button" id="exitLiveBtn" class="mini-btn">← Return to Launchpad</button>
+      </div>
+
+      <div class="live-workspace">
+        <!-- Turn order column -->
+        <section class="live-pane live-order-pane">
+          <div class="gm-pane-header">
+            <span class="gm-preview-label">Turn Order</span>
+            <div class="live-order-controls">
+              <button type="button" id="liveRandomizeBtn" class="mini-btn">↺ Randomize</button>
+              <button type="button" id="liveLockBtn" class="mini-btn">Confirm &amp; Lock</button>
+            </div>
+          </div>
+          <div class="live-hint" id="liveOrderHint">Press &amp; hold a bubble to drag it into turn order — first player at top.</div>
+          <div id="liveOrderList" class="live-order-list"></div>
+        </section>
+
+        <!-- Table column -->
+        <section class="live-pane live-table-pane">
+          <div id="liveTable" class="live-table">
+            <div class="live-table-felt"></div>
+            <div class="live-table-center">
+              <div class="live-gift-label">Wrapped Gifts</div>
+              <div id="liveGiftCount" class="live-gift-count">0 / 0</div>
+              <div id="liveGiftGrid" class="live-gift-grid"></div>
+            </div>
+          </div>
+          <div class="live-turn-bar">
+            <span class="live-turn-label">Current Turn:</span>
+            <span id="liveTurnName" class="live-turn-name">—</span>
+            <button type="button" id="liveAdvanceTurnBtn" class="mini-btn">Next Turn ▸</button>
+          </div>
+        </section>
+
+        <!-- Game log column -->
+        <section class="live-pane live-log-pane">
+          <div class="gm-pane-header">
+            <span class="gm-preview-label">Game Log</span>
+          </div>
+          <div class="live-log-compose">
+            <select id="liveLogActorSelect" class="theme-select" aria-label="Acting player"></select>
+            <select id="liveLogActionSelect" class="theme-select" aria-label="Action">
+              <option value="open">Opens a gift</option>
+              <option value="steal">Steals from</option>
+            </select>
+            <select id="liveLogTargetSelect" class="theme-select" aria-label="Steal target" disabled></select>
+            <button type="button" id="liveLogAddBtn" class="mini-btn confirm">+ Log</button>
+          </div>
+          <div id="liveLogList" class="live-log-list"></div>
+        </section>
       </div>
     </div>
 
@@ -1211,6 +1272,7 @@
 
     function renderCard(data, fromGmPreview) {
       const dossierEl = document.getElementById('dossierView');
+      hideLiveView();
       document.getElementById('mainContainer').classList.remove('wide');
       document.getElementById('gmView').classList.add('hidden');
       dossierEl.classList.remove('hidden');
@@ -1570,6 +1632,7 @@
           </div>
 
           <div id="paymentLedgerBar" class="payment-ledger-bar"></div>
+          <div id="manifestLiveArea"></div>
           <div id="manifestActionArea"></div>
           <div id="manifestLinksArea"></div>
         </div>
@@ -1668,6 +1731,29 @@
 
       if (ledgerActions.children.length > 0) {
         ledgerBar.appendChild(ledgerActions);
+      }
+
+      const liveArea = document.getElementById('manifestLiveArea');
+      if (liveArea) {
+        const hasLive = !!game.live;
+        const canStart = hasUrls && (!isArchived || hasLive);
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn live-start-btn' + (canStart ? '' : ' btn-disabled');
+        startBtn.disabled = !canStart;
+        if (!hasUrls) {
+          startBtn.textContent = 'Generate Dossiers to Start Live Exchange';
+        } else if (isArchived && !hasLive) {
+          startBtn.textContent = 'Live Exchange Unavailable';
+        } else if (hasLive) {
+          startBtn.textContent = '▶ Resume Live Exchange';
+        } else {
+          startBtn.textContent = '▶ Start Live Exchange';
+        }
+        if (canStart) {
+          startBtn.addEventListener('click', () => startLiveSession(game));
+        }
+        liveArea.appendChild(startBtn);
       }
 
       const actionArea = document.getElementById('manifestActionArea');
@@ -1965,6 +2051,476 @@
       }
     }
     
+    /* ============ Live Exchange Console (day-of, visual shell) ============ */
+    let activeLiveGameId = null;
+    let liveDragState = null;
+
+    function currentLiveGame() {
+      if (!activeLiveGameId) return null;
+      return state.confirmedGames.find(g => g.id === activeLiveGameId) || null;
+    }
+
+    function currentLive() {
+      const g = currentLiveGame();
+      return g ? g.live : null;
+    }
+
+    function liveMemberById(live, uid) {
+      if (!live || !Array.isArray(live.roster)) return null;
+      return live.roster.find(m => m.id === uid) || null;
+    }
+
+    function buildLiveRoster(game) {
+      const urls = Array.isArray(game.generatedUrls) ? game.generatedUrls : [];
+      return urls.map((u, i) => ({
+        id: 'p_' + i + '_' + Math.random().toString(36).slice(2, 7),
+        name: ((u.guestName || '').trim()) || ('Operative #' + (i + 1))
+      }));
+    }
+
+    function ensureLiveState(game) {
+      if (!game) return null;
+      if (!game.live) {
+        const roster = buildLiveRoster(game);
+        game.live = {
+          phase: 'setup',
+          roster: roster,
+          order: roster.map(m => m.id),
+          locked: false,
+          gifts: { total: roster.length, remaining: roster.length },
+          currentTurnIndex: 0,
+          log: []
+        };
+        saveState(false);
+      }
+      // Self-heal: keep the order referencing valid roster ids only.
+      const ids = new Set(game.live.roster.map(m => m.id));
+      game.live.order = game.live.order.filter(id => ids.has(id));
+      game.live.roster.forEach(m => {
+        if (!game.live.order.includes(m.id)) game.live.order.push(m.id);
+      });
+      if (game.live.currentTurnIndex >= game.live.order.length) game.live.currentTurnIndex = 0;
+      return game.live;
+    }
+
+    function startLiveSession(game) {
+      if (!game) return;
+      ensureLiveState(game);
+      activeLiveGameId = game.id;
+      renderLiveConsole();
+      showLiveView();
+    }
+
+    function renderLiveConsole() {
+      const game = currentLiveGame();
+      const live = currentLive();
+      if (!game || !live) return;
+      const nameEl = document.getElementById('liveGameName');
+      if (nameEl) nameEl.textContent = game.name || 'Live Exchange';
+      renderLiveOrder();
+      renderLiveTable();
+      renderLiveGiftGrid();
+      renderLiveLogCompose();
+      renderLiveLog();
+      updateLiveTurnBar();
+      updateLiveOrderControls();
+    }
+
+    function updateLiveOrderControls() {
+      const live = currentLive();
+      const randBtn = document.getElementById('liveRandomizeBtn');
+      const lockBtn = document.getElementById('liveLockBtn');
+      const hint = document.getElementById('liveOrderHint');
+      if (!live || !randBtn || !lockBtn) return;
+      randBtn.disabled = live.locked;
+      randBtn.classList.toggle('btn-disabled', live.locked);
+      lockBtn.textContent = live.locked ? '🔒 Order Locked' : 'Confirm & Lock';
+      lockBtn.classList.toggle('confirmed', live.locked);
+      // Keep the hint element visible at all times so collapsing it can never pull
+      // the header button down onto the first bubble; just swap the copy/styling.
+      if (hint) {
+        hint.textContent = live.locked
+          ? 'Turn order locked for the game. Click "Order Locked" to unlock and rearrange.'
+          : 'Press & hold a bubble to drag it into turn order — first player at top.';
+        hint.classList.toggle('locked', live.locked);
+      }
+    }
+
+    function renderLiveOrder() {
+      const list = document.getElementById('liveOrderList');
+      const live = currentLive();
+      if (!list || !live) return;
+      list.innerHTML = '';
+      list.classList.toggle('locked', live.locked);
+      live.order.forEach((uid, i) => {
+        const m = liveMemberById(live, uid);
+        const bubble = document.createElement('div');
+        bubble.className = 'live-bubble'
+          + (i === live.currentTurnIndex ? ' current' : '')
+          + (live.locked ? ' locked' : '');
+        bubble.dataset.uid = uid;
+
+        const num = document.createElement('span');
+        num.className = 'live-seat-num';
+        num.textContent = String(i + 1);
+
+        const name = document.createElement('span');
+        name.className = 'live-bubble-name';
+        name.textContent = m ? m.name : '—';
+
+        const handle = document.createElement('span');
+        handle.className = 'live-drag-handle';
+        handle.textContent = '⠿';
+
+        bubble.appendChild(num);
+        bubble.appendChild(name);
+        bubble.appendChild(handle);
+        if (!live.locked) attachLiveDrag(bubble);
+        list.appendChild(bubble);
+      });
+    }
+
+    function attachLiveDrag(bubble) {
+      bubble.addEventListener('pointerdown', (e) => {
+        const live = currentLive();
+        if (!live || live.locked) return;
+        if (typeof e.button === 'number' && e.button !== 0) return;
+        e.preventDefault();
+        startLiveDrag(bubble, e);
+      });
+    }
+
+    // Pointer-drag reorder. The gesture listeners live on window (not the bubble)
+    // so reordering never detaches them mid-drag — more reliable than element-level
+    // pointer capture across browsers, and it survives touch pointercancel noise.
+    // Dragging into the list's top/bottom edge auto-scrolls so a bubble can be
+    // carried beyond the visible window without releasing it.
+    const LIVE_SCROLL_EDGE = 34; // px from the list edge that engages auto-scroll
+    const LIVE_SCROLL_MAX = 14;  // max px scrolled per animation frame
+
+    function startLiveDrag(bubble, e) {
+      liveDragState = { el: bubble, startY: e.clientY, lastY: e.clientY, moved: false, pointerId: e.pointerId, scrollRaf: null, scrollSpeed: 0 };
+      bubble.classList.add('dragging');
+
+      const onMove = (ev) => {
+        if (!liveDragState || ev.pointerId !== liveDragState.pointerId) return;
+        if (Math.abs(ev.clientY - liveDragState.startY) > 4) liveDragState.moved = true;
+        moveLiveDrag(ev.clientY);
+        updateLiveAutoScroll(ev.clientY);
+      };
+      const onUp = (ev) => {
+        if (liveDragState && ev.pointerId !== liveDragState.pointerId) return;
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        stopLiveAutoScroll();
+        const el = liveDragState ? liveDragState.el : null;
+        const moved = liveDragState ? liveDragState.moved : false;
+        liveDragState = null;
+        if (el) el.classList.remove('dragging');
+        if (moved) commitLiveOrderFromDom();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
+    function moveLiveDrag(clientY) {
+      if (!liveDragState) return;
+      const list = document.getElementById('liveOrderList');
+      if (!list) return;
+      const bubble = liveDragState.el;
+      const bubbles = Array.from(list.querySelectorAll('.live-bubble'));
+      let target = null;
+      for (const b of bubbles) {
+        if (b === bubble) continue;
+        const r = b.getBoundingClientRect();
+        if (clientY < r.top + r.height / 2) { target = b; break; }
+      }
+      if (target) list.insertBefore(bubble, target);
+      else list.appendChild(bubble);
+    }
+
+    // Derive an auto-scroll velocity from how deep the pointer sits inside the
+    // list's edge zone, then drive a requestAnimationFrame loop that scrolls the
+    // list and re-runs the reorder against the (frozen) pointer position.
+    function updateLiveAutoScroll(clientY) {
+      const list = document.getElementById('liveOrderList');
+      if (!liveDragState || !list) return;
+      liveDragState.lastY = clientY;
+      const rect = list.getBoundingClientRect();
+      let dir = 0;
+      if (clientY < rect.top + LIVE_SCROLL_EDGE) dir = -1;
+      else if (clientY > rect.bottom - LIVE_SCROLL_EDGE) dir = 1;
+      const scrollable = list.scrollHeight > list.clientHeight + 1;
+      if (dir !== 0 && scrollable) {
+        const into = dir < 0 ? (rect.top + LIVE_SCROLL_EDGE - clientY) : (clientY - (rect.bottom - LIVE_SCROLL_EDGE));
+        const ratio = Math.min(1, Math.max(0, into) / LIVE_SCROLL_EDGE);
+        liveDragState.scrollSpeed = dir * Math.max(2, Math.round(LIVE_SCROLL_MAX * ratio));
+        startLiveAutoScroll();
+      } else {
+        stopLiveAutoScroll();
+      }
+    }
+
+    function startLiveAutoScroll() {
+      if (!liveDragState || liveDragState.scrollRaf) return;
+      if (typeof requestAnimationFrame !== 'function') return;
+      liveDragState.scrollRaf = requestAnimationFrame(liveAutoScrollTick);
+    }
+
+    function stopLiveAutoScroll() {
+      if (!liveDragState) return;
+      if (liveDragState.scrollRaf && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(liveDragState.scrollRaf);
+      }
+      liveDragState.scrollRaf = null;
+      liveDragState.scrollSpeed = 0;
+    }
+
+    function liveAutoScrollTick() {
+      if (!liveDragState) return;
+      liveDragState.scrollRaf = null;
+      const list = document.getElementById('liveOrderList');
+      const speed = liveDragState.scrollSpeed || 0;
+      if (!list || !speed) return;
+      const before = list.scrollTop;
+      list.scrollTop = before + speed;
+      if (list.scrollTop !== before) {
+        moveLiveDrag(liveDragState.lastY);
+      } else {
+        liveDragState.scrollSpeed = 0; // hit an end of the list
+        return;
+      }
+      if (liveDragState.scrollSpeed) {
+        liveDragState.scrollRaf = requestAnimationFrame(liveAutoScrollTick);
+      }
+    }
+
+    function commitLiveOrderFromDom() {
+      const live = currentLive();
+      const list = document.getElementById('liveOrderList');
+      if (!live || !list) return;
+      const uids = Array.from(list.querySelectorAll('.live-bubble')).map(b => b.dataset.uid);
+      if (uids.length === 0) return;
+      live.order = uids;
+      saveState(false);
+      renderLiveConsole();
+    }
+
+    function randomizeLiveOrder() {
+      const live = currentLive();
+      if (!live || live.locked) return;
+      live.order = shuffleInPlace(live.order);
+      saveState(false);
+      renderLiveConsole();
+    }
+
+    function toggleLiveLock() {
+      const live = currentLive();
+      if (!live) return;
+      if (live.locked) {
+        if (!window.confirm('Unlock the turn order for editing? This is normally locked for the whole game.')) return;
+        live.locked = false;
+        live.phase = 'setup';
+      } else {
+        live.locked = true;
+        live.phase = 'active';
+      }
+      saveState(false);
+      renderLiveConsole();
+    }
+
+    function advanceLiveTurn() {
+      const live = currentLive();
+      if (!live || live.order.length === 0) return;
+      live.currentTurnIndex = (live.currentTurnIndex + 1) % live.order.length;
+      saveState(false);
+      renderLiveOrder();
+      renderLiveTable();
+      updateLiveTurnBar();
+    }
+
+    function updateLiveTurnBar() {
+      const live = currentLive();
+      const nameEl = document.getElementById('liveTurnName');
+      if (!live || !nameEl) return;
+      const m = liveMemberById(live, live.order[live.currentTurnIndex]);
+      nameEl.textContent = m ? m.name : '—';
+    }
+
+    function renderLiveTable() {
+      const tableEl = document.getElementById('liveTable');
+      const live = currentLive();
+      if (!tableEl || !live) return;
+      tableEl.querySelectorAll('.live-seat').forEach(n => n.remove());
+      const n = live.order.length;
+      if (n === 0) return;
+      const rX = 42;
+      const rY = 42;
+      live.order.forEach((uid, i) => {
+        const m = liveMemberById(live, uid);
+        const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
+        const seat = document.createElement('div');
+        seat.className = 'live-seat' + (i === live.currentTurnIndex ? ' current' : '');
+        seat.textContent = m ? m.name : '—';
+        if (m) seat.title = m.name;
+        seat.style.left = (50 + rX * Math.cos(angle)) + '%';
+        seat.style.top = (50 + rY * Math.sin(angle)) + '%';
+        tableEl.appendChild(seat);
+      });
+    }
+
+    function renderLiveGiftGrid() {
+      const grid = document.getElementById('liveGiftGrid');
+      const live = currentLive();
+      if (!grid || !live) return;
+      grid.innerHTML = '';
+      const total = Math.max(0, live.gifts.total | 0);
+      const remaining = Math.max(0, live.gifts.remaining | 0);
+      const cols = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(Math.max(1, total)))));
+      grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+      for (let i = 0; i < total; i++) {
+        const icon = document.createElement('div');
+        icon.className = 'live-gift-icon' + (i < remaining ? '' : ' opened');
+        const box = document.createElement('span');
+        box.className = 'live-gift-box';
+        icon.appendChild(box);
+        grid.appendChild(icon);
+      }
+      const countEl = document.getElementById('liveGiftCount');
+      if (countEl) countEl.textContent = remaining + ' / ' + total;
+    }
+
+    function renderLiveLogCompose() {
+      const live = currentLive();
+      const actorSel = document.getElementById('liveLogActorSelect');
+      const targetSel = document.getElementById('liveLogTargetSelect');
+      const actionSel = document.getElementById('liveLogActionSelect');
+      if (!live || !actorSel || !targetSel) return;
+      const prevActor = actorSel.value;
+      actorSel.innerHTML = '';
+      targetSel.innerHTML = '';
+      live.order.forEach(uid => {
+        const m = liveMemberById(live, uid);
+        const label = m ? m.name : '—';
+        const o1 = document.createElement('option');
+        o1.value = uid;
+        o1.textContent = label;
+        actorSel.appendChild(o1);
+        const o2 = document.createElement('option');
+        o2.value = uid;
+        o2.textContent = label;
+        targetSel.appendChild(o2);
+      });
+      const currentUid = live.order[live.currentTurnIndex];
+      actorSel.value = (prevActor && live.order.includes(prevActor)) ? prevActor : (currentUid || '');
+      if (actionSel) targetSel.disabled = actionSel.value !== 'steal';
+    }
+
+    function renderLiveLog() {
+      const list = document.getElementById('liveLogList');
+      const live = currentLive();
+      if (!list || !live) return;
+      list.innerHTML = '';
+      if (!live.log || live.log.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'live-log-empty';
+        empty.textContent = 'No events logged yet. Use the composer above to record each turn.';
+        list.appendChild(empty);
+        return;
+      }
+      live.log.forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'live-log-item ' + (entry.type === 'steal' ? 'steal' : 'open');
+        const txt = document.createElement('span');
+        txt.className = 'live-log-text';
+        txt.textContent = entry.text;
+        const ts = document.createElement('span');
+        ts.className = 'live-log-ts';
+        ts.textContent = entry.ts || '';
+        row.appendChild(txt);
+        row.appendChild(ts);
+        list.appendChild(row);
+      });
+    }
+
+    function appendLiveLog() {
+      const live = currentLive();
+      if (!live) return;
+      const actorSel = document.getElementById('liveLogActorSelect');
+      const actionSel = document.getElementById('liveLogActionSelect');
+      const targetSel = document.getElementById('liveLogTargetSelect');
+      const actor = liveMemberById(live, actorSel.value);
+      if (!actor) return;
+      const action = actionSel.value;
+      const entryId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const ts = formatGameTimestamp(new Date());
+
+      if (action === 'steal') {
+        if (targetSel.value === actorSel.value) return;
+        const target = liveMemberById(live, targetSel.value);
+        if (!target) return;
+        live.log.unshift({
+          id: entryId,
+          ts: ts,
+          type: 'steal',
+          actorName: actor.name,
+          targetName: target.name,
+          text: actor.name + ' steals a gift from ' + target.name + '.'
+        });
+      } else {
+        live.log.unshift({
+          id: entryId,
+          ts: ts,
+          type: 'open',
+          actorName: actor.name,
+          targetName: '',
+          text: actor.name + ' opens a gift.'
+        });
+        if (live.gifts.remaining > 0) live.gifts.remaining -= 1;
+      }
+      saveState(false);
+      renderLiveLog();
+      renderLiveGiftGrid();
+    }
+
+    function showLiveView() {
+      const liveView = document.getElementById('liveView');
+      if (!liveView) return;
+      document.getElementById('mainContainer').classList.add('wide');
+      document.getElementById('gmBackBar').classList.add('hidden');
+      document.getElementById('gmLockView').classList.add('hidden');
+      document.getElementById('gmView').classList.add('hidden');
+      document.getElementById('dossierView').classList.add('hidden');
+      liveView.classList.remove('hidden');
+      liveView.classList.remove('shown');
+      void liveView.offsetWidth; // reflow so the enter transition always replays
+      liveView.classList.add('shown');
+    }
+
+    function hideLiveView() {
+      const liveView = document.getElementById('liveView');
+      if (!liveView) return;
+      liveView.classList.remove('shown');
+      liveView.classList.add('hidden');
+    }
+
+    function exitLiveConsole() {
+      const liveView = document.getElementById('liveView');
+      if (liveView) liveView.classList.remove('shown');
+      setTimeout(() => {
+        hideLiveView();
+        document.getElementById('gmLockView').classList.add('hidden');
+        document.getElementById('dossierView').classList.add('hidden');
+        document.getElementById('gmView').classList.remove('hidden');
+        document.getElementById('mainContainer').classList.add('wide');
+        document.getElementById('gmBackBar').classList.add('hidden');
+        setGmFace(true);
+        renderLaunchpad();
+      }, 480);
+    }
+
     function setGmFace(showLaunchpad) {
       const flipInner = document.getElementById('gmFlipInner');
       const frontFace = document.getElementById('gmTerminalFace');
@@ -2004,6 +2560,7 @@
     }
 
     function showGmLockScreen() {
+      hideLiveView();
       document.getElementById('mainContainer').classList.remove('wide');
       document.getElementById('gmBackBar').classList.add('hidden');
       document.getElementById('dossierView').classList.add('hidden');
@@ -2021,6 +2578,7 @@
       document.getElementById('gmBackBar').classList.add('hidden');
       document.getElementById('dossierView').classList.add('hidden');
       document.getElementById('gmView').classList.remove('hidden');
+      hideLiveView();
       setGmFace(false);
       updateSortDropdown();
       sortPrompts(sortField || 'selected', sortDir || 'desc');
@@ -2248,6 +2806,16 @@
       setGmFace(false);
     });
     document.getElementById('confirmMarketBtn').addEventListener('click', confirmMarketAndOperatives);
+
+    // Live Exchange Console controls
+    document.getElementById('exitLiveBtn').addEventListener('click', exitLiveConsole);
+    document.getElementById('liveRandomizeBtn').addEventListener('click', randomizeLiveOrder);
+    document.getElementById('liveLockBtn').addEventListener('click', toggleLiveLock);
+    document.getElementById('liveAdvanceTurnBtn').addEventListener('click', advanceLiveTurn);
+    document.getElementById('liveLogAddBtn').addEventListener('click', appendLiveLog);
+    document.getElementById('liveLogActionSelect').addEventListener('change', () => {
+      document.getElementById('liveLogTargetSelect').disabled = document.getElementById('liveLogActionSelect').value !== 'steal';
+    });
 
     document.getElementById('backToGmBtn').addEventListener('click', showGmTerminal);
     document.getElementById('dossierView').addEventListener('click', () => {

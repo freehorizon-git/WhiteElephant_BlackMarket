@@ -937,3 +937,288 @@
       .gm-actions { flex-direction: column; }
       .btn { width: 100%; min-width: 0; }
     }
+
+    /* =====================================================================
+       Day-Of Live Exchange Console
+       Reuses existing CSS variables, easing, and .hidden/.mini-btn/.btn
+       conventions. Additive only — does not touch the dossier flip or #z links.
+       ===================================================================== */
+
+    /* Themed "deploy into the field" enter transition (fade + subtle scale-up) */
+    .live-view {
+      width: 100%;
+      opacity: 0;
+      transform: scale(0.965);
+      transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .live-view.shown { opacity: 1; transform: scale(1); }
+
+    .live-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px dashed var(--card-border);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .live-topbar .front-title { font-size: 20px; }
+    .live-sub { font-size: 12px; }
+
+    .live-workspace {
+      display: grid;
+      grid-template-columns: 270px 1fr 300px;
+      gap: 16px;
+      align-items: start;
+    }
+    .live-pane {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px;
+      min-width: 0;
+    }
+
+    /* --- Turn order column --- */
+    .live-order-pane .gm-pane-header { flex-wrap: wrap; }
+    .live-order-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    #liveLockBtn.confirmed { border-color: var(--green); color: var(--green); background: rgba(64, 192, 87, 0.12); }
+    /* min-height keeps the gap between the header and the first bubble stable when
+       the copy swaps between the unlocked and locked states. */
+    .live-hint { font-size: 10.5px; color: var(--muted); font-style: italic; margin: 8px 0; line-height: 1.45; min-height: 30px; }
+    .live-hint.locked { color: var(--gold); font-style: normal; }
+
+    .live-order-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 600px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .live-bubble {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 9px 12px;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+    .live-bubble:hover { border-color: rgba(212, 175, 55, 0.55); }
+    .live-bubble.dragging {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.14);
+      cursor: grabbing;
+      transform: scale(1.03);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      z-index: 5;
+    }
+    .live-bubble.current { border-color: var(--gold); background: rgba(212, 175, 55, 0.1); }
+    .live-order-list.locked .live-bubble { cursor: default; }
+    .live-seat-num {
+      font-family: 'Special Elite', monospace;
+      font-size: 12px;
+      color: #0c0d10;
+      background: var(--gold-bright);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .live-bubble.current .live-seat-num { background: var(--green); }
+    .live-bubble-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .live-drag-handle { color: var(--muted); font-size: 15px; line-height: 1; flex-shrink: 0; }
+
+    /* --- Table column --- */
+    .live-table {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      aspect-ratio: 3 / 2;
+      min-height: 300px;
+    }
+    .live-table-felt {
+      position: absolute;
+      inset: 13% 9%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 40%, #1f2a24 0%, #121713 78%);
+      border: 2px solid var(--gold-dim);
+      box-shadow: inset 0 0 44px rgba(0, 0, 0, 0.72), 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    .live-table-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .live-gift-label {
+      font-family: 'Special Elite', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .live-gift-count { font-family: 'Special Elite', monospace; font-size: 16px; color: var(--gold-bright); }
+    .live-gift-grid { display: grid; gap: 5px; justify-content: center; margin-top: 4px; max-width: 250px; }
+    .live-gift-icon { width: 26px; height: 24px; display: flex; align-items: center; justify-content: center; }
+    .live-gift-icon.opened { opacity: 0.35; }
+    .live-gift-box {
+      position: relative;
+      width: 20px;
+      height: 17px;
+      border-radius: 3px;
+      background: linear-gradient(160deg, var(--gold-bright), var(--gold));
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    }
+    .live-gift-box::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      margin-left: -1.5px;
+      background: var(--crimson);
+    }
+    .live-gift-box::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 3px;
+      margin-top: -1.5px;
+      background: var(--crimson);
+    }
+    .live-gift-icon.opened .live-gift-box { background: rgba(255, 255, 255, 0.07); box-shadow: none; }
+    .live-gift-icon.opened .live-gift-box::before,
+    .live-gift-icon.opened .live-gift-box::after { background: rgba(255, 255, 255, 0.14); }
+
+    .live-seat {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      max-width: 100px;
+      padding: 5px 10px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      z-index: 2;
+    }
+    .live-seat.current {
+      border-color: var(--green);
+      color: #06210f;
+      background: linear-gradient(135deg, #69db7c, #2fb371);
+      box-shadow: 0 0 16px rgba(64, 192, 87, 0.5);
+    }
+
+    .live-turn-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--card-border);
+    }
+    .live-turn-label {
+      font-family: 'Special Elite', monospace;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .live-turn-name { font-family: 'Special Elite', monospace; font-size: 15px; color: var(--gold-bright); }
+
+    /* --- Game log column --- */
+    .live-log-compose { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .live-log-compose .theme-select { flex: 1 1 96px; min-width: 0; }
+    .live-log-compose .mini-btn { flex: 0 0 auto; }
+    .live-log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 560px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .live-log-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.025);
+      border-left: 3px solid var(--card-border);
+      border-radius: 6px;
+      padding: 7px 10px;
+    }
+    .live-log-item.open { border-left-color: var(--gold); }
+    .live-log-item.steal { border-left-color: var(--crimson); }
+    .live-log-text { font-size: 12.5px; color: var(--text); line-height: 1.4; }
+    .live-log-ts { font-size: 10px; color: var(--muted); }
+    .live-log-empty {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-style: italic;
+      padding: 16px 8px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Prominent "go" button on the Launchpad manifest */
+    .live-start-btn {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .live-start-btn:not(.btn-disabled) {
+      background: linear-gradient(135deg, #69db7c, #2fb371);
+      color: #06210f;
+    }
+    .live-start-btn:not(.btn-disabled):hover { filter: brightness(1.08); }
+
+    @media (max-width: 920px) {
+      .live-workspace { grid-template-columns: 1fr; }
+      .live-table { max-width: 480px; }
+      .live-order-list { max-height: 320px; }
+      .live-log-list { max-height: 320px; }
+    }
+
+    @media (max-width: 560px) {
+      .live-pane { padding: 12px 10px; }
+      .live-table { max-width: 100%; min-height: 250px; }
+      .live-gift-grid { max-width: 200px; }
+      .live-bubble-name { font-size: 12px; }
+      .live-log-compose .theme-select { flex: 1 1 100%; }
+      .live-log-compose .mini-btn { flex: 1 1 100%; }
+    }
