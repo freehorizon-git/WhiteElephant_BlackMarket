@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Black Market Exchange // Confidential Dossier</title>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 
@@ -1493,6 +1493,7 @@
         return {
           fullUrl: baseUrl + '#' + hashStr,
           shortHash: '#' + hashStr.slice(0, 8) + '…' + hashStr.slice(-5),
+          promptTitle: item.title,
           guestName: '',
           guestConfirmed: false,
           paid: false,
@@ -1636,7 +1637,7 @@
           endGameBtn.textContent = '🏁 End Game & Reveal Payouts';
           endGameBtn.addEventListener('click', () => {
             const ok = window.confirm(
-              'End this game and permanently reveal all reimbursement payouts?\n\nThis will expose each operative\'s assigned gift budget and unlock reimbursement tracking. This action cannot be undone for this game.'
+              'End this game and permanently reveal all reimbursement payouts?\n\nThis will expose each operative\'s assigned gift budget and prompt title, and unlock reimbursement tracking. This action cannot be undone for this game.'
             );
             if (!ok) return;
             game.isEnded = true;
@@ -1904,7 +1905,7 @@
           const amtGroup = document.createElement('div');
           amtGroup.className = 'reimburse-amount-group';
           const amtLbl = document.createElement('span');
-          amtLbl.textContent = 'Reimburse:';
+          amtLbl.textContent = 'Budget:';
           amtGroup.appendChild(amtLbl);
 
           if (!isGameEnded) {
@@ -1924,6 +1925,18 @@
             amtReadout.style.cssText = 'font-family:"Special Elite",monospace; font-size:13.5px; color:var(--gold-bright); letter-spacing:0.5px;';
             amtReadout.textContent = '$' + (Math.round(Number(entry.reimburseAmount)) || 0);
             amtGroup.appendChild(amtReadout);
+
+            // Reveal the operative's assigned prompt title alongside the budget for
+            // immediate context and archival posterity. Omitted gracefully for legacy
+            // entries generated before promptTitle was persisted.
+            const assignedPrompt = (entry.promptTitle || '').trim();
+            if (assignedPrompt) {
+              const promptSpan = document.createElement('span');
+              promptSpan.className = 'reimburse-prompt-title';
+              promptSpan.textContent = ' - ' + assignedPrompt;
+              promptSpan.title = assignedPrompt;
+              amtGroup.appendChild(promptSpan);
+            }
 
           const reimbBtn = document.createElement('button');
           reimbBtn.type = 'button';
