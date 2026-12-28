@@ -1,0 +1,12 @@
+{
+  "name": "White Elephant",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "White Elephant Preview",
+      "visibility": "public",
+      "onAutoForward": "silent"
+    }
+  },
+  "postAttachCommand": "pkill -f http.server || true; setsid python3 -m http.server 8080 --bind :: >/tmp/http.log 2>&1 < /dev/null &"
+}
