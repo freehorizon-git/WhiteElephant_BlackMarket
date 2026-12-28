@@ -83,7 +83,7 @@
         <div class="gm-list-pane">
           <div class="gm-pane-header">
             <div id="gmListActions" style="display:flex; width:100%; gap:5px; flex-wrap:wrap; justify-content:flex-end; align-items:center;">
-              <button type="button" id="balancePotBtn" class="mini-btn action-accent">⚖ Balance Pot</button>
+              <button type="button" id="balancePotBtn" class="mini-btn action-accent" title="Price the selected cards to the pot; auto-selects or trims cards when the count doesn't match Target Players">⚖ Balance / Deal</button>
               <button type="button" id="filterStatusBtn" class="mini-btn">Show: All</button>
               <select id="sortSelect" class="theme-select sort-dropdown">
                 <option value="selected">Sort: Selected</option>
@@ -299,6 +299,38 @@
     const TIER_RANK = { "Tier: Jackpot": 1, "Tier: Contender": 2, "Tier: Utility": 3, "Tier: Wildcard": 4 };
     const TIER_WEIGHT = { "Tier: Jackpot": 6.5, "Tier: Contender": 3.0, "Tier: Utility": 2.0, "Tier: Wildcard": 1.0 };
 
+    // Deck-independent tier template. Ratio taken from the default 10-player hand (2/3/3/2),
+    // so the "Balance / Deal" shape never drifts when prompts are added or edited.
+    const TIER_RATIO = [0.20, 0.30, 0.30, 0.20]; // Jackpot, Contender, Utility, Wildcard
+    const TIER_INDEX = { "Tier: Jackpot": 0, "Tier: Contender": 1, "Tier: Utility": 2, "Tier: Wildcard": 3 };
+
+    // Incremental build: each additional player adds exactly one card to whichever tier sits
+    // furthest below its ideal share (ties resolve to the lower tier). This keeps even counts a
+    // symmetric "normal" bell (J=W, C=U), makes odd counts a touch lower-weighted, and guarantees
+    // no tier ever decreases as the player count grows.
+    function buildTierTemplates(maxN) {
+      const out = {};
+      const counts = [0, 0, 0, 0];
+      for (let n = 1; n <= maxN; n++) {
+        const ideal = TIER_RATIO.map(r => r * n);
+        let best = 0;
+        let bestVal = -Infinity;
+        for (let i = 0; i < 4; i++) {
+          const deficit = ideal[i] - counts[i];
+          if (deficit >= bestVal - 1e-9) { bestVal = deficit; best = i; }
+        }
+        counts[best]++;
+        out[n] = counts.slice();
+      }
+      return out;
+    }
+    const TIER_TEMPLATES = buildTierTemplates(60);
+
+    function tierTemplateFor(playerCount) {
+      const safeN = Math.min(Math.max(1, Math.round(playerCount) || 1), 60);
+      return TIER_TEMPLATES[safeN];
+    }
+
     let state = loadState();
     let selectedIdx = 0;
     let selectedGameIdx = 0;
@@ -445,13 +477,32 @@
       else el.classList.add('tier-wildcard');
     }
 
-    function balanceSelectedPot() {
-      const activeItems = state.prompts.filter(p => p.active);
-      if (activeItems.length === 0) return;
+    function getTargetPlayerCount() {
+      return Math.max(1, Math.round(Number(document.getElementById('playerCountInput').value) || 0));
+    }
 
-      const targetPlayers = Math.max(1, Math.round(Number(document.getElementById('playerCountInput').value) || 0));
-      const buyIn = Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 0));
-      const targetPot = targetPlayers * buyIn;
+    function getBuyInAmount() {
+      return Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 0));
+    }
+
+    function tierIndexOf(item) {
+      const idx = TIER_INDEX[item.tier];
+      return typeof idx === 'number' ? idx : 1; // unknown tiers default to Contender
+    }
+
+    function shuffleInPlace(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // Pure pricing: distribute the target pot across the given active cards by tier weight.
+    function applyPotBalance(activeItems) {
+      if (!activeItems || activeItems.length === 0) return false;
+
+      const targetPot = getTargetPlayerCount() * getBuyInAmount();
 
       // 1. Compute proportional whole-dollar values using tier weights
       const weighted = activeItems.map(item => ({
@@ -495,20 +546,125 @@
         }
       }
 
-      // 3. Automatically apply "Show: Selected" filter
+      return true;
+    }
+
+    // Add `deficit` cards, biased toward the tier shape ideal for `targetPlayers`.
+    function autoSelectDeficit(deficit, targetPlayers) {
+      const target = tierTemplateFor(targetPlayers);
+      const activeItems = state.prompts.filter(p => p.active);
+      const current = [0, 0, 0, 0];
+      activeItems.forEach(p => { current[tierIndexOf(p)]++; });
+
+      // How many more of each tier are still "owed" to reach the target shape.
+      const room = target.map((t, i) => Math.max(0, t - current[i]));
+
+      const inactive = shuffleInPlace(state.prompts.filter(p => !p.active));
+      const chosen = [];
+
+      // Pass 1: favour tiers that sit below their target share
+      inactive.forEach(p => {
+        if (chosen.length >= deficit) return;
+        const ti = tierIndexOf(p);
+        if (room[ti] > 0) { chosen.push(p); room[ti]--; }
+      });
+
+      // Pass 2: backfill from any remaining inactive card if the target tiers ran dry
+      for (const p of inactive) {
+        if (chosen.length >= deficit) break;
+        if (!chosen.includes(p)) chosen.push(p);
+      }
+
+      chosen.forEach(p => { p.active = true; });
+      return chosen.length;
+    }
+
+    // Remove `excess` cards, peeling from over-target tiers first, then at random.
+    function autoTrimExcess(excess, targetPlayers) {
+      const target = tierTemplateFor(targetPlayers);
+      const activeItems = shuffleInPlace(state.prompts.filter(p => p.active));
+      const current = [0, 0, 0, 0];
+      activeItems.forEach(p => { current[tierIndexOf(p)]++; });
+      const over = current.map((c, i) => c - target[i]);
+
+      const toRemove = [];
+      // Pass 1: peel from the most over-represented tiers first
+      while (toRemove.length < excess) {
+        let bestIdx = -1;
+        let bestOver = 0;
+        for (let i = 0; i < 4; i++) {
+          if (over[i] > bestOver) { bestOver = over[i]; bestIdx = i; }
+        }
+        if (bestIdx === -1) break;
+        const victim = activeItems.find(p => tierIndexOf(p) === bestIdx && !toRemove.includes(p));
+        if (!victim) { over[bestIdx] = 0; continue; }
+        toRemove.push(victim);
+        over[bestIdx]--;
+      }
+      // Pass 2: random removal if still short
+      for (const p of activeItems) {
+        if (toRemove.length >= excess) break;
+        if (!toRemove.includes(p)) toRemove.push(p);
+      }
+
+      toRemove.forEach(p => { p.active = false; });
+      return toRemove.length;
+    }
+
+    function finalizeBalanceUI() {
+      // Apply "Show: Selected" and sort by Price descending, mirroring the original behaviour.
       filterMode = 'selected';
       const filterBtn = document.getElementById('filterStatusBtn');
       if (filterBtn) {
         filterBtn.textContent = 'Show: Selected';
         filterBtn.classList.add('sort-active');
       }
-
-      // 4. Automatically sort by Price descending
       sortField = 'price';
       sortDir = 'desc';
       sortPrompts('price', 'desc');
 
       document.getElementById('gmValidationMsg').classList.add('hidden');
+    }
+
+    // Combined "Balance / Deal" action: price the active set to the pot, auto-selecting or
+    // trimming cards (behind a confirmation) whenever the count doesn't match Target Players.
+    function balanceOrDealPot() {
+      const msgEl = document.getElementById('gmValidationMsg');
+
+      if (isEditingSelected) {
+        msgEl.innerHTML = 'Finish editing the current card (click Confirm or Cancel) before balancing the pot.';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      const targetPlayers = getTargetPlayerCount();
+      let activeItems = state.prompts.filter(p => p.active);
+
+      if (activeItems.length < targetPlayers) {
+        const deficit = targetPlayers - activeItems.length;
+        const ok = window.confirm(
+          `Only ${activeItems.length} of ${targetPlayers} cards selected. Auto-select the remaining ${deficit} card${deficit === 1 ? '' : 's'} at random and balance the pot?`
+        );
+        if (!ok) return;
+        const added = autoSelectDeficit(deficit, targetPlayers);
+        if (added < deficit) {
+          msgEl.innerHTML = `Could only auto-select ${added} of ${deficit} needed card${deficit === 1 ? '' : 's'} — the terminal ran out of inactive cards. Add more cards first.`;
+          msgEl.classList.remove('hidden');
+          return;
+        }
+        activeItems = state.prompts.filter(p => p.active);
+      } else if (activeItems.length > targetPlayers) {
+        const excess = activeItems.length - targetPlayers;
+        const ok = window.confirm(
+          `${activeItems.length} cards selected for ${targetPlayers} players. Deselect ${excess} card${excess === 1 ? '' : 's'} at random and balance the pot?`
+        );
+        if (!ok) return;
+        autoTrimExcess(excess, targetPlayers);
+        activeItems = state.prompts.filter(p => p.active);
+      }
+
+      applyPotBalance(activeItems);
+      finalizeBalanceUI();
     }
     
     function sortPrompts(field, explicitDir) {
@@ -954,10 +1110,10 @@
         errors.push('Set at least 2 Target Players and a Buy-In greater than $0.');
       }
       if (selectedCount !== targetPlayers) {
-        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}).`);
+        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}). Use Balance / Deal to auto-select or trim cards.`);
       }
       if (allocatedPot !== targetPot) {
-        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance Pot.`);
+        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance / Deal.`);
       }
       const hasIncompleteCard = activeItems.some(
         p => !(p.title || '').trim() || !(p.desc || '').trim() || (Math.round(Number(p.price)) || 0) <= 0
@@ -1126,10 +1282,10 @@
         errors.push('Set at least 2 Target Players and a Buy-In greater than $0.');
       }
       if (selectedCount !== targetPlayers) {
-        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}).`);
+        errors.push(`Prompts Selected (${selectedCount}) must match Target Players (${targetPlayers}). Use Balance / Deal to auto-select or trim cards.`);
       }
       if (allocatedPot !== targetPot) {
-        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance Pot.`);
+        errors.push(`Allocated Total ($${allocatedPot}) must match Target Pot ($${targetPot}). Adjust card prices or click Balance / Deal.`);
       }
       const hasIncompleteCard = activeItems.some(
         p => !(p.title || '').trim() || !(p.desc || '').trim() || (Math.round(Number(p.price)) || 0) <= 0
@@ -2005,7 +2161,7 @@
       renderGMList();
     }
 
-    document.getElementById('balancePotBtn').addEventListener('click', balanceSelectedPot);
+    document.getElementById('balancePotBtn').addEventListener('click', balanceOrDealPot);
     document.getElementById('filterStatusBtn').addEventListener('click', cycleFilterMode);
     document.getElementById('sortSelect').addEventListener('change', (e) => {
       sortPrompts(e.target.value);
