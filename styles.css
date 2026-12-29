@@ -1173,6 +1173,14 @@
       background: var(--gold-bright);
     }
     .live-seat.current .live-seat-badge.dot { background: #d3f9d8; }
+    /* Locked gift: stolen to the cap, frozen at its holder and no longer stealable. */
+    .live-seat-badge.locked {
+      background: var(--crimson);
+      color: #ffe3e3;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+    .live-seat.current .live-seat-badge.locked { background: rgba(60, 12, 12, 0.6); color: #ffc9c9; }
+    .live-gift-icon.locked .live-gift-box { box-shadow: 0 0 0 2px var(--crimson); }
     .live-seat-detail {
       max-width: 560px;
       margin: 8px auto 0;
@@ -1278,6 +1286,13 @@
     .live-log-item.open { border-left-color: var(--gold); }
     .live-log-item.steal { border-left-color: var(--crimson); }
     .live-log-text { font-size: 12.5px; color: var(--text); line-height: 1.4; }
+    .live-log-meta {
+      font-family: 'Special Elite', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+    }
+    .live-log-meta.locked { color: #ff9b9b; }
     .live-log-turn {
       font-family: 'Special Elite', monospace;
       font-size: 10px;

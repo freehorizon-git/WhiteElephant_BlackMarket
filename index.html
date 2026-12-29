@@ -2064,6 +2064,10 @@
     let activeLiveGameId = null;
     let liveDragState = null;
     let liveSelectedSeatId = null;
+    // Default cap on how many times a single gift may be stolen before it locks at
+    // its current holder. Stored per-game as live.stealLimit so a future control can
+    // override it; this constant is only the fallback for new/legacy games.
+    const LIVE_STEAL_LIMIT_DEFAULT = 3;
 
     function currentLiveGame() {
       if (!activeLiveGameId) return null;
@@ -2110,11 +2114,25 @@
       return (gift && typeof gift.idx === 'number') ? gift.idx : -1;
     }
 
+    // Per-game cap on steals before a gift locks. Falls back to the default when the
+    // value is missing or invalid (e.g. an older save created before this field).
+    function liveStealLimit(live) {
+      const v = live ? live.stealLimit : null;
+      return (typeof v === 'number' && v >= 1) ? Math.floor(v) : LIVE_STEAL_LIMIT_DEFAULT;
+    }
+
+    // A gift is locked — unstealable, frozen at its current holder — once it has been
+    // stolen the maximum number of times.
+    function liveGiftLocked(live, gift) {
+      return !!(gift && (gift.stealCount || 0) >= liveStealLimit(live));
+    }
+
     // Gifts held by another operative, newest-acquired first (reverse chronological).
+    // Locked gifts are excluded — they can no longer change hands.
     function liveStealableGifts(live, actorId) {
       if (!live || !live.gifts || !Array.isArray(live.gifts.items)) return [];
       return live.gifts.items
-        .filter(it => it.holderId && it.holderId !== actorId)
+        .filter(it => it.holderId && it.holderId !== actorId && !liveGiftLocked(live, it))
         .sort((a, b) => liveGiftRecency(live, b) - liveGiftRecency(live, a));
     }
 
@@ -2175,7 +2193,8 @@
           gifts: { total: roster.length, items: buildLiveGiftItems(roster.length) },
           currentTurnIndex: 0,
           log: [],
-          pending: null
+          pending: null,
+          stealLimit: LIVE_STEAL_LIMIT_DEFAULT
         };
         saveState(false);
       }
@@ -2186,6 +2205,9 @@
         if (!game.live.order.includes(m.id)) game.live.order.push(m.id);
       });
       if (game.live.currentTurnIndex >= game.live.order.length) game.live.currentTurnIndex = 0;
+      if (typeof game.live.stealLimit !== 'number' || game.live.stealLimit < 1) {
+        game.live.stealLimit = LIVE_STEAL_LIMIT_DEFAULT;
+      }
       normalizeLiveGifts(game.live);
       return game.live;
     }
@@ -2581,14 +2603,19 @@
           // Badge = how many times the held gift(s) have been stolen. A freshly opened
           // gift (never stolen) shows a plain dot: a literal "0" would read as "no gift".
           const steals = held.reduce((sum, g) => sum + (g.stealCount || 0), 0);
+          const anyLocked = held.some(g => liveGiftLocked(live, g));
           const badge = document.createElement('span');
-          badge.className = 'live-seat-badge' + (steals === 0 ? ' dot' : '');
+          badge.className = 'live-seat-badge'
+            + (steals === 0 ? ' dot' : '')
+            + (anyLocked ? ' locked' : '');
           if (steals > 0) badge.textContent = String(steals);
           badge.setAttribute('aria-label', steals > 0
-            ? ('stolen ' + steals + (steals === 1 ? ' time' : ' times'))
+            ? ('stolen ' + steals + (steals === 1 ? ' time' : ' times') + (anyLocked ? ', locked' : ''))
             : 'held, not yet stolen');
           seat.appendChild(badge);
-          seat.title = (m.name) + ' holds: ' + held.map(g => liveGiftDisplayLabel(g)).join(', ');
+          seat.title = (m.name) + ' holds: ' + held
+            .map(g => liveGiftDisplayLabel(g) + (liveGiftLocked(live, g) ? ' (locked)' : ''))
+            .join(', ');
         } else if (m) {
           seat.title = m.name;
         }
@@ -2637,7 +2664,8 @@
       } else {
         const parts = held.map(g => {
           const steals = g.stealCount || 0;
-          const note = steals === 0 ? 'never stolen' : ('stolen ' + steals + (steals === 1 ? ' time' : ' times'));
+          let note = steals === 0 ? 'never stolen' : ('stolen ' + steals + (steals === 1 ? ' time' : ' times'));
+          if (liveGiftLocked(live, g)) note += ', locked';
           return 'Gift #' + (g.idx + 1) + ' — ' + liveGiftDisplayLabel(g) + ' (' + note + ')';
         });
         text = m.name + ' holds: ' + parts.join('; ') + '.';
@@ -2658,10 +2686,10 @@
       grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
       items.forEach(it => {
         const icon = document.createElement('div');
-        icon.className = 'live-gift-icon' + (it.holderId ? ' opened' : '');
+        icon.className = 'live-gift-icon' + (it.holderId ? ' opened' : '') + (liveGiftLocked(live, it) ? ' locked' : '');
         const holder = it.holderId ? liveMemberById(live, it.holderId) : null;
         icon.title = it.holderId
-          ? ('Gift #' + (it.idx + 1) + ' — ' + liveGiftDisplayLabel(it) + ' (held by ' + (holder ? holder.name : '—') + ')')
+          ? ('Gift #' + (it.idx + 1) + ' — ' + liveGiftDisplayLabel(it) + ' (held by ' + (holder ? holder.name : '—') + ')' + (liveGiftLocked(live, it) ? ' — locked, no longer stealable' : ''))
           : ('Gift #' + (it.idx + 1) + ' — wrapped');
         const box = document.createElement('span');
         box.className = 'live-gift-box';
@@ -2697,6 +2725,16 @@
         txt.textContent = entry.text;
         row.appendChild(turn);
         row.appendChild(txt);
+        // Steal entries carry the running gift steal-count and, when the steal hit the
+        // cap, a plain "- LOCKED" note. Stored at commit time so rewind stays a
+        // single-entry pop.
+        if (entry.type === 'steal' && typeof entry.stealCount === 'number') {
+          const limit = (typeof entry.stealLimit === 'number') ? entry.stealLimit : LIVE_STEAL_LIMIT_DEFAULT;
+          const meta = document.createElement('span');
+          meta.className = 'live-log-meta' + (entry.locked ? ' locked' : '');
+          meta.textContent = entry.stealCount + ' of ' + limit + ' steals' + (entry.locked ? ' - LOCKED' : '');
+          row.appendChild(meta);
+        }
         list.appendChild(row);
       });
     }
@@ -2779,7 +2817,7 @@
       } else if (pending.action === 'steal') {
         const sel = document.getElementById('liveStealTargetSelect');
         const gift = sel ? live.gifts.items.find(it => String(it.idx) === sel.value) : null;
-        if (!gift || !gift.holderId) return;
+        if (!gift || !gift.holderId || liveGiftLocked(live, gift)) return;
         const fromHolderId = gift.holderId;
         const prevHolder = liveMemberById(live, fromHolderId);
         gift.holderId = actor.id;
@@ -2794,6 +2832,9 @@
           targetName: prevHolder ? prevHolder.name : '',
           giftIdx: gift.idx,
           giftLabel: liveGiftDisplayLabel(gift),
+          stealCount: gift.stealCount,
+          stealLimit: liveStealLimit(live),
+          locked: liveGiftLocked(live, gift),
           text: actor.name + ' steals ' + liveGiftDisplayLabel(gift) + ' from ' + (prevHolder ? prevHolder.name : '—') + '.'
         });
       } else if (pending.action === 'pass') {
