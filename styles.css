@@ -1083,7 +1083,7 @@
       color: var(--gold);
     }
     .live-gift-count { font-family: 'Special Elite', monospace; font-size: 16px; color: var(--gold-bright); }
-    .live-gift-grid { display: grid; gap: 5px; justify-content: center; margin-top: 4px; max-width: 250px; }
+    .live-gift-grid { display: grid; gap: 5px; justify-content: center; margin-top: 4px; max-width: 250px; pointer-events: auto; }
     .live-gift-icon { width: 26px; height: 24px; display: flex; align-items: center; justify-content: center; }
     .live-gift-icon.opened { opacity: 0.35; }
     .live-gift-box {
@@ -1121,7 +1121,10 @@
     .live-seat {
       position: absolute;
       transform: translate(-50%, -50%);
-      max-width: 100px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 116px;
       padding: 5px 10px;
       background: var(--card-bg);
       border: 1px solid var(--card-border);
@@ -1136,6 +1139,18 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
       z-index: 2;
     }
+    .live-seat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .live-seat-badge {
+      flex-shrink: 0;
+      font-family: 'Special Elite', monospace;
+      font-size: 10px;
+      line-height: 1;
+      color: #0c0d10;
+      background: var(--gold-bright);
+      border-radius: 10px;
+      padding: 3px 6px;
+    }
+    .live-seat.current .live-seat-badge { background: rgba(6, 33, 15, 0.35); color: #d3f9d8; }
     .live-seat.current {
       border-color: var(--green);
       color: #06210f;
@@ -1145,14 +1160,14 @@
 
     .live-turn-bar {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 9px;
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px dashed var(--card-border);
     }
+    .live-turn-line { display: flex; align-items: center; gap: 8px; }
     .live-turn-label {
       font-family: 'Special Elite', monospace;
       font-size: 11px;
@@ -1162,10 +1177,58 @@
     }
     .live-turn-name { font-family: 'Special Elite', monospace; font-size: 15px; color: var(--gold-bright); }
 
+    /* Move buttons stacked beneath the table */
+    .live-turn-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+    .live-turn-actions .mini-btn { padding: 7px 13px; font-size: 12px; }
+    #liveActStealBtn { border-color: var(--crimson); color: #ff9b9b; }
+    #liveActStealBtn:hover { border-color: var(--crimson); color: #ff8787; }
+
+    /* Armed (staged, unconfirmed) action */
+    .mini-btn.pending {
+      border-color: var(--gold-bright);
+      background: rgba(212, 175, 55, 0.18);
+      color: var(--gold-bright);
+      box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.35);
+    }
+
+    .live-turn-context { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: center; width: 100%; }
+    .live-context-label {
+      font-family: 'Special Elite', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .live-gift-label-input {
+      flex: 1 1 210px;
+      max-width: 300px;
+      background: #0b0c0f;
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-dim);
+      border-radius: 5px;
+      padding: 6px 9px;
+      font-family: 'Courier Prime', monospace;
+      font-size: 12px;
+    }
+    .live-gift-label-input::placeholder { color: var(--muted); }
+    .live-gift-label-input:focus { border-color: var(--gold); outline: none; }
+    #liveStealTargetSelect { flex: 1 1 210px; max-width: 300px; }
+
+    .live-turn-commit { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: center; }
+    .live-turn-commit #liveConfirmBtn { padding: 7px 14px; font-size: 12px; }
+    .live-pending-badge {
+      font-family: 'Special Elite', monospace;
+      font-size: 11px;
+      color: var(--gold-bright);
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px dashed var(--gold-dim);
+      border-radius: 20px;
+      padding: 4px 11px;
+    }
+
     /* --- Game log column --- */
-    .live-log-compose { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-    .live-log-compose .theme-select { flex: 1 1 96px; min-width: 0; }
-    .live-log-compose .mini-btn { flex: 0 0 auto; }
+    .live-log-hint { font-size: 10.5px; color: var(--muted); font-style: italic; line-height: 1.45; margin: 6px 0 8px; }
+    .live-log-item.pass { border-left-color: var(--muted); }
     .live-log-list {
       display: flex;
       flex-direction: column;
@@ -1186,7 +1249,13 @@
     .live-log-item.open { border-left-color: var(--gold); }
     .live-log-item.steal { border-left-color: var(--crimson); }
     .live-log-text { font-size: 12.5px; color: var(--text); line-height: 1.4; }
-    .live-log-ts { font-size: 10px; color: var(--muted); }
+    .live-log-turn {
+      font-family: 'Special Elite', monospace;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
     .live-log-empty {
       font-size: 11.5px;
       color: var(--muted);
@@ -1219,8 +1288,9 @@
       .live-table { max-width: 100%; min-height: 250px; }
       .live-gift-grid { max-width: 200px; }
       .live-bubble-name { font-size: 12px; }
-      .live-log-compose .theme-select { flex: 1 1 100%; }
-      .live-log-compose .mini-btn { flex: 1 1 100%; }
+      .live-turn-actions .mini-btn { flex: 1 1 auto; }
+      .live-gift-label-input { flex: 1 1 100%; max-width: 100%; }
+      #liveStealTargetSelect { flex: 1 1 100%; max-width: 100%; }
     }
 
     /* =====================================================================

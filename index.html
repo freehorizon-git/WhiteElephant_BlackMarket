@@ -217,9 +217,25 @@
             </div>
           </div>
           <div class="live-turn-bar">
-            <span class="live-turn-label">Current Turn:</span>
-            <span id="liveTurnName" class="live-turn-name">—</span>
-            <button type="button" id="liveAdvanceTurnBtn" class="mini-btn">Next Turn ▸</button>
+            <div class="live-turn-line">
+              <span class="live-turn-label">Current Turn:</span>
+              <span id="liveTurnName" class="live-turn-name">—</span>
+            </div>
+            <div class="live-turn-actions" id="liveTurnActionRow">
+              <button type="button" id="liveActOpenBtn" class="mini-btn">Open a Gift</button>
+              <button type="button" id="liveActStealBtn" class="mini-btn">Steal a Gift</button>
+              <button type="button" id="liveActPassBtn" class="mini-btn">Pass</button>
+            </div>
+            <div class="live-turn-context" id="liveTurnContextRow">
+              <span class="live-context-label" id="liveContextLabel"></span>
+              <input type="text" id="liveGiftLabelInput" class="live-gift-label-input hidden" maxlength="80" placeholder="Gift description (e.g. Scented candle)" />
+              <select id="liveStealTargetSelect" class="theme-select hidden" aria-label="Gift to steal"></select>
+            </div>
+            <div class="live-turn-commit" id="liveTurnCommitRow">
+              <span id="livePendingBadge" class="live-pending-badge hidden">—</span>
+              <button type="button" id="liveConfirmBtn" class="mini-btn confirm">Confirm Turn</button>
+              <button type="button" id="livePrevTurnBtn" class="mini-btn">◂ Previous Turn</button>
+            </div>
           </div>
         </section>
 
@@ -228,15 +244,7 @@
           <div class="gm-pane-header">
             <span class="gm-preview-label">Game Log</span>
           </div>
-          <div class="live-log-compose">
-            <select id="liveLogActorSelect" class="theme-select" aria-label="Acting player"></select>
-            <select id="liveLogActionSelect" class="theme-select" aria-label="Action">
-              <option value="open">Opens a gift</option>
-              <option value="steal">Steals from</option>
-            </select>
-            <select id="liveLogTargetSelect" class="theme-select" aria-label="Steal target" disabled></select>
-            <button type="button" id="liveLogAddBtn" class="mini-btn confirm">+ Log</button>
-          </div>
+          <div class="live-log-hint">A running record of confirmed turns. Choose moves in the action panel beneath the table.</div>
           <div id="liveLogList" class="live-log-list"></div>
         </section>
       </div>
@@ -2070,12 +2078,86 @@
       return live.roster.find(m => m.id === uid) || null;
     }
 
+    // --- Gift-item derivation helpers (gifts.items is the single source of truth) ---
+    function liveGiftRemaining(live) {
+      if (!live || !live.gifts || !Array.isArray(live.gifts.items)) return 0;
+      return live.gifts.items.filter(it => !it.holderId).length;
+    }
+
+    function liveHeldGifts(live, uid) {
+      if (!live || !live.gifts || !Array.isArray(live.gifts.items)) return [];
+      return live.gifts.items.filter(it => it.holderId === uid);
+    }
+
+    function liveNextWrappedGift(live) {
+      if (!live || !live.gifts || !Array.isArray(live.gifts.items)) return null;
+      return live.gifts.items.find(it => !it.holderId) || null;
+    }
+
+    // Turn number of the most recent log event that touched a gift (its latest open
+    // or steal). The log is newest-first, so the first match is the most recent.
+    function liveGiftRecency(live, gift) {
+      if (gift && typeof gift.idx === 'number' && live && Array.isArray(live.log)) {
+        for (let i = 0; i < live.log.length; i++) {
+          const e = live.log[i];
+          if (e && e.giftIdx === gift.idx) {
+            return (typeof e.turn === 'number') ? e.turn : (live.log.length - i);
+          }
+        }
+      }
+      return (gift && typeof gift.idx === 'number') ? gift.idx : -1;
+    }
+
+    // Gifts held by another operative, newest-acquired first (reverse chronological).
+    function liveStealableGifts(live, actorId) {
+      if (!live || !live.gifts || !Array.isArray(live.gifts.items)) return [];
+      return live.gifts.items
+        .filter(it => it.holderId && it.holderId !== actorId)
+        .sort((a, b) => liveGiftRecency(live, b) - liveGiftRecency(live, a));
+    }
+
+    function liveGiftDisplayLabel(it) {
+      const label = it && typeof it.label === 'string' ? it.label.trim() : '';
+      return label || 'Unnamed gift';
+    }
+
     function buildLiveRoster(game) {
       const urls = Array.isArray(game.generatedUrls) ? game.generatedUrls : [];
       return urls.map((u, i) => ({
         id: 'p_' + i + '_' + Math.random().toString(36).slice(2, 7),
         name: ((u.guestName || '').trim()) || ('Operative #' + (i + 1))
       }));
+    }
+
+    function buildLiveGiftItems(count) {
+      const n = Math.max(0, count | 0);
+      const items = [];
+      for (let i = 0; i < n; i++) items.push({ idx: i, label: '', holderId: null });
+      return items;
+    }
+
+    // Single source of truth for gifts: every wrapped gift is an identified item
+    // ({ idx, label, holderId }) so Open/Steal/rewind act on a specific gift and the
+    // GM can see exactly what each operative holds. Older saved games that stored
+    // only { total, remaining } are migrated to an items list (all still wrapped).
+    function normalizeLiveGifts(live) {
+      if (!live) return;
+      if (!live.gifts || typeof live.gifts !== 'object') live.gifts = {};
+      const g = live.gifts;
+      const rosterLen = Array.isArray(live.roster) ? live.roster.length : 0;
+      if (!Array.isArray(g.items)) {
+        const total = Math.max(0, g.total | 0) || rosterLen;
+        g.items = buildLiveGiftItems(total);
+      }
+      g.items = g.items.map((it, i) => {
+        const item = (it && typeof it === 'object') ? it : {};
+        if (typeof item.idx !== 'number') item.idx = i;
+        if (typeof item.label !== 'string') item.label = '';
+        if (item.holderId !== null && typeof item.holderId !== 'string') item.holderId = null;
+        return item;
+      });
+      g.total = g.items.length;
+      if (live.pending === undefined) live.pending = null;
     }
 
     function ensureLiveState(game) {
@@ -2087,9 +2169,10 @@
           roster: roster,
           order: roster.map(m => m.id),
           locked: false,
-          gifts: { total: roster.length, remaining: roster.length },
+          gifts: { total: roster.length, items: buildLiveGiftItems(roster.length) },
           currentTurnIndex: 0,
-          log: []
+          log: [],
+          pending: null
         };
         saveState(false);
       }
@@ -2100,6 +2183,7 @@
         if (!game.live.order.includes(m.id)) game.live.order.push(m.id);
       });
       if (game.live.currentTurnIndex >= game.live.order.length) game.live.currentTurnIndex = 0;
+      normalizeLiveGifts(game.live);
       return game.live;
     }
 
@@ -2120,7 +2204,8 @@
       renderLiveOrder();
       renderLiveTable();
       renderLiveGiftGrid();
-      renderLiveLogCompose();
+      renderLiveContext();
+      updateLiveActionCluster();
       renderLiveLog();
       updateLiveTurnBar();
       updateLiveOrderControls();
@@ -2331,14 +2416,129 @@
       renderLiveConsole();
     }
 
-    function advanceLiveTurn() {
+    function liveActor(live) {
+      if (!live || !Array.isArray(live.order) || live.order.length === 0) return null;
+      return liveMemberById(live, live.order[live.currentTurnIndex]);
+    }
+
+    function setLiveBtnDisabled(btn, disabled) {
+      if (!btn) return;
+      btn.disabled = disabled;
+      btn.classList.toggle('btn-disabled', disabled);
+    }
+
+    function livePendingText(live, pending) {
+      const actor = liveActor(live);
+      const who = actor ? actor.name : '—';
+      if (!pending) return '';
+      if (pending.action === 'steal') {
+        const sel = document.getElementById('liveStealTargetSelect');
+        const opt = sel ? sel.options[sel.selectedIndex] : null;
+        const label = (opt && opt.dataset && opt.dataset.label) ? opt.dataset.label : 'a gift';
+        return who + ' steals ' + label;
+      }
+      if (pending.action === 'pass') return who + ' passes';
+      return who + ' opens a gift';
+    }
+
+    // Reflects gift/turn state onto the action cluster: enables only legal moves,
+    // stamps the staged one, and gates Confirm on a fully valid selection.
+    function updateLiveActionCluster() {
       const live = currentLive();
-      if (!live || live.order.length === 0) return;
-      live.currentTurnIndex = (live.currentTurnIndex + 1) % live.order.length;
-      saveState(false);
-      renderLiveOrder();
-      renderLiveTable();
-      updateLiveTurnBar();
+      const openBtn = document.getElementById('liveActOpenBtn');
+      const stealBtn = document.getElementById('liveActStealBtn');
+      const passBtn = document.getElementById('liveActPassBtn');
+      const confirmBtn = document.getElementById('liveConfirmBtn');
+      const prevBtn = document.getElementById('livePrevTurnBtn');
+      const badge = document.getElementById('livePendingBadge');
+      if (!live || !openBtn || !stealBtn || !passBtn || !confirmBtn || !prevBtn) return;
+      const actor = liveActor(live);
+      const pending = live.pending || null;
+      // Once an Open is confirmed we enter the description step: the move is locked
+      // and the only ways forward are describing the gift or stepping back.
+      const describing = !!(pending && pending.action === 'open' && pending.phase === 'describe');
+
+      const canOpen = !!(actor && liveNextWrappedGift(live));
+      const canSteal = !!(actor && liveStealableGifts(live, actor.id).length > 0);
+      const passOk = !!(actor && canPass(live, actor));
+
+      [
+        [openBtn, canOpen, 'open'],
+        [stealBtn, canSteal, 'steal'],
+        [passBtn, passOk, 'pass']
+      ].forEach(pair => {
+        setLiveBtnDisabled(pair[0], describing || !pair[1]);
+        pair[0].classList.toggle('pending', !!(pending && pending.action === pair[2]));
+      });
+
+      let canConfirm = false;
+      if (describing) {
+        const input = document.getElementById('liveGiftLabelInput');
+        canConfirm = !!(input && input.value.trim());
+      } else if (pending && pending.action === 'open' && canOpen) {
+        canConfirm = true;
+      } else if (pending && pending.action === 'steal' && canSteal) {
+        const sel = document.getElementById('liveStealTargetSelect');
+        canConfirm = !!(sel && sel.value !== '');
+      } else if (pending && pending.action === 'pass' && passOk) {
+        canConfirm = true;
+      }
+      confirmBtn.textContent = describing ? 'Confirm Gift ▸' : 'Confirm Turn';
+      setLiveBtnDisabled(confirmBtn, !canConfirm);
+      setLiveBtnDisabled(prevBtn, !(describing || (live.log && live.log.length > 0)));
+
+      if (badge) {
+        badge.classList.toggle('hidden', !pending);
+        if (pending) badge.textContent = livePendingText(live, pending);
+      }
+    }
+
+    // Context row: reveals the gift-description input for Open, or the gift picker
+    // for Steal. The elements stay in the DOM (shown/hidden) so typing never loses
+    // focus or a half-entered description.
+    function renderLiveContext() {
+      const live = currentLive();
+      const labelEl = document.getElementById('liveContextLabel');
+      const input = document.getElementById('liveGiftLabelInput');
+      const sel = document.getElementById('liveStealTargetSelect');
+      if (!live || !labelEl || !input || !sel) return;
+      const pending = live.pending || null;
+      const actor = liveActor(live);
+
+      let showInput = false;
+      let showSelect = false;
+      let labelText = '';
+
+      if (pending && pending.action === 'open' && pending.phase === 'describe') {
+        const gift = (typeof pending.giftIdx === 'number')
+          ? live.gifts.items.find(it => it.idx === pending.giftIdx)
+          : liveNextWrappedGift(live);
+        labelText = gift ? ('Gift #' + (gift.idx + 1) + ' — describe it:') : 'No wrapped gifts left';
+        showInput = !!gift;
+      } else if (pending && pending.action === 'steal') {
+        const options = actor ? liveStealableGifts(live, actor.id) : [];
+        const prevValue = sel.value;
+        sel.innerHTML = '';
+        options.forEach(g => {
+          const holder = liveMemberById(live, g.holderId);
+          const o = document.createElement('option');
+          o.value = String(g.idx);
+          o.dataset.label = liveGiftDisplayLabel(g);
+          o.textContent = liveGiftDisplayLabel(g) + ' — held by ' + (holder ? holder.name : '—');
+          sel.appendChild(o);
+        });
+        if (prevValue && options.some(g => String(g.idx) === prevValue)) sel.value = prevValue;
+        else if (options.length) sel.value = String(options[0].idx);
+        labelText = 'Steal:';
+        showSelect = true;
+      } else if (pending && pending.action === 'pass') {
+        labelText = 'Pass — no gift changes hands.';
+      }
+
+      labelEl.textContent = labelText;
+      labelEl.classList.toggle('hidden', !pending || !labelText);
+      input.classList.toggle('hidden', !showInput);
+      sel.classList.toggle('hidden', !showSelect);
     }
 
     function updateLiveTurnBar() {
@@ -2363,8 +2563,20 @@
         const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
         const seat = document.createElement('div');
         seat.className = 'live-seat' + (i === live.currentTurnIndex ? ' current' : '');
-        seat.textContent = m ? m.name : '—';
-        if (m) seat.title = m.name;
+        const seatName = document.createElement('span');
+        seatName.className = 'live-seat-name';
+        seatName.textContent = m ? m.name : '—';
+        seat.appendChild(seatName);
+        const held = m ? liveHeldGifts(live, m.id) : [];
+        if (held.length > 0) {
+          const badge = document.createElement('span');
+          badge.className = 'live-seat-badge';
+          badge.textContent = String(held.length);
+          seat.appendChild(badge);
+          seat.title = (m.name) + ' holds: ' + held.map(g => liveGiftDisplayLabel(g)).join(', ');
+        } else if (m) {
+          seat.title = m.name;
+        }
         seat.style.left = (50 + rX * Math.cos(angle)) + '%';
         seat.style.top = (50 + rY * Math.sin(angle)) + '%';
         tableEl.appendChild(seat);
@@ -2376,46 +2588,25 @@
       const live = currentLive();
       if (!grid || !live) return;
       grid.innerHTML = '';
-      const total = Math.max(0, live.gifts.total | 0);
-      const remaining = Math.max(0, live.gifts.remaining | 0);
+      const items = (live.gifts && Array.isArray(live.gifts.items)) ? live.gifts.items : [];
+      const total = items.length;
+      const remaining = liveGiftRemaining(live);
       const cols = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(Math.max(1, total)))));
       grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
-      for (let i = 0; i < total; i++) {
+      items.forEach(it => {
         const icon = document.createElement('div');
-        icon.className = 'live-gift-icon' + (i < remaining ? '' : ' opened');
+        icon.className = 'live-gift-icon' + (it.holderId ? ' opened' : '');
+        const holder = it.holderId ? liveMemberById(live, it.holderId) : null;
+        icon.title = it.holderId
+          ? ('Gift #' + (it.idx + 1) + ' — ' + liveGiftDisplayLabel(it) + ' (held by ' + (holder ? holder.name : '—') + ')')
+          : ('Gift #' + (it.idx + 1) + ' — wrapped');
         const box = document.createElement('span');
         box.className = 'live-gift-box';
         icon.appendChild(box);
         grid.appendChild(icon);
-      }
+      });
       const countEl = document.getElementById('liveGiftCount');
       if (countEl) countEl.textContent = remaining + ' / ' + total;
-    }
-
-    function renderLiveLogCompose() {
-      const live = currentLive();
-      const actorSel = document.getElementById('liveLogActorSelect');
-      const targetSel = document.getElementById('liveLogTargetSelect');
-      const actionSel = document.getElementById('liveLogActionSelect');
-      if (!live || !actorSel || !targetSel) return;
-      const prevActor = actorSel.value;
-      actorSel.innerHTML = '';
-      targetSel.innerHTML = '';
-      live.order.forEach(uid => {
-        const m = liveMemberById(live, uid);
-        const label = m ? m.name : '—';
-        const o1 = document.createElement('option');
-        o1.value = uid;
-        o1.textContent = label;
-        actorSel.appendChild(o1);
-        const o2 = document.createElement('option');
-        o2.value = uid;
-        o2.textContent = label;
-        targetSel.appendChild(o2);
-      });
-      const currentUid = live.order[live.currentTurnIndex];
-      actorSel.value = (prevActor && live.order.includes(prevActor)) ? prevActor : (currentUid || '');
-      if (actionSel) targetSel.disabled = actionSel.value !== 'steal';
     }
 
     function renderLiveLog() {
@@ -2426,63 +2617,193 @@
       if (!live.log || live.log.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'live-log-empty';
-        empty.textContent = 'No events logged yet. Use the composer above to record each turn.';
+        empty.textContent = 'No turns recorded yet. Confirmed moves appear here as the game unfolds.';
         list.appendChild(empty);
         return;
       }
-      live.log.forEach(entry => {
+      live.log.forEach((entry, index) => {
         const row = document.createElement('div');
-        row.className = 'live-log-item ' + (entry.type === 'steal' ? 'steal' : 'open');
+        const typeClass = entry.type === 'steal' ? 'steal' : (entry.type === 'pass' ? 'pass' : 'open');
+        row.className = 'live-log-item ' + typeClass;
+        const turnNo = (typeof entry.turn === 'number') ? entry.turn : (live.log.length - index);
+        const turn = document.createElement('span');
+        turn.className = 'live-log-turn';
+        turn.textContent = 'Turn ' + turnNo;
         const txt = document.createElement('span');
         txt.className = 'live-log-text';
         txt.textContent = entry.text;
-        const ts = document.createElement('span');
-        ts.className = 'live-log-ts';
-        ts.textContent = entry.ts || '';
+        row.appendChild(turn);
         row.appendChild(txt);
-        row.appendChild(ts);
         list.appendChild(row);
       });
     }
 
-    function appendLiveLog() {
+    // Stage (arm) a move for the current operative. Tapping the armed action again
+    // disarms it, so the GM can back out without confirming.
+    function stageLiveMove(action) {
       const live = currentLive();
       if (!live) return;
-      const actorSel = document.getElementById('liveLogActorSelect');
-      const actionSel = document.getElementById('liveLogActionSelect');
-      const targetSel = document.getElementById('liveLogTargetSelect');
-      const actor = liveMemberById(live, actorSel.value);
+      const actor = liveActor(live);
       if (!actor) return;
-      const action = actionSel.value;
-      const entryId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const ts = formatGameTimestamp(new Date());
-
-      if (action === 'steal') {
-        if (targetSel.value === actorSel.value) return;
-        const target = liveMemberById(live, targetSel.value);
-        if (!target) return;
-        live.log.unshift({
-          id: entryId,
-          ts: ts,
-          type: 'steal',
-          actorName: actor.name,
-          targetName: target.name,
-          text: actor.name + ' steals a gift from ' + target.name + '.'
-        });
+      if (action === 'open' && !liveNextWrappedGift(live)) return;
+      if (action === 'steal' && liveStealableGifts(live, actor.id).length === 0) return;
+      if (action === 'pass' && !canPass(live, actor)) return;
+      // While describing a confirmed open the move is locked until it's committed
+      // (or reverted with Previous Turn).
+      if (live.pending && live.pending.action === 'open' && live.pending.phase === 'describe') return;
+      if (live.pending && live.pending.action === action) {
+        live.pending = null;
       } else {
-        live.log.unshift({
-          id: entryId,
-          ts: ts,
-          type: 'open',
-          actorName: actor.name,
-          targetName: '',
-          text: actor.name + ' opens a gift.'
-        });
-        if (live.gifts.remaining > 0) live.gifts.remaining -= 1;
+        live.pending = { action: action, phase: 'select' };
       }
       saveState(false);
-      renderLiveLog();
+      renderLiveContext();
+      updateLiveActionCluster();
+    }
+
+    // Pass availability rule is intentionally undefined for now — open to all.
+    function canPass(live, member) {
+      return !!member;
+    }
+
+    function commitLiveTurn() {
+      const live = currentLive();
+      if (!live) return;
+      const pending = live.pending;
+      const actor = liveActor(live);
+      if (!pending || !actor) return;
+
+      // Step 1 of an Open: confirm the move and reveal the description field. Nothing
+      // is logged and the turn does not advance until the gift is described.
+      if (pending.action === 'open' && pending.phase !== 'describe') {
+        const gift = liveNextWrappedGift(live);
+        if (!gift) return;
+        live.pending = { action: 'open', phase: 'describe', giftIdx: gift.idx };
+        const input = document.getElementById('liveGiftLabelInput');
+        if (input) { input.value = ''; input.focus(); }
+        saveState(false);
+        renderLiveContext();
+        updateLiveActionCluster();
+        return;
+      }
+
+      const entryId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const turnNo = live.log.length + 1;
+
+      if (pending.action === 'open') {
+        // Step 2: the operative describes what they unwrapped; now it becomes a turn.
+        const gift = (typeof pending.giftIdx === 'number')
+          ? live.gifts.items.find(it => it.idx === pending.giftIdx)
+          : liveNextWrappedGift(live);
+        const input = document.getElementById('liveGiftLabelInput');
+        const label = input ? input.value.trim() : '';
+        if (!gift || !label) return;
+        gift.label = label;
+        gift.holderId = actor.id;
+        live.log.unshift({
+          id: entryId,
+          turn: turnNo,
+          type: 'open',
+          actorId: actor.id,
+          actorName: actor.name,
+          targetId: '',
+          targetName: '',
+          giftIdx: gift.idx,
+          giftLabel: label,
+          text: actor.name + ' opens a gift: ' + label + '.'
+        });
+        if (input) input.value = '';
+      } else if (pending.action === 'steal') {
+        const sel = document.getElementById('liveStealTargetSelect');
+        const gift = sel ? live.gifts.items.find(it => String(it.idx) === sel.value) : null;
+        if (!gift || !gift.holderId) return;
+        const fromHolderId = gift.holderId;
+        const prevHolder = liveMemberById(live, fromHolderId);
+        gift.holderId = actor.id;
+        live.log.unshift({
+          id: entryId,
+          turn: turnNo,
+          type: 'steal',
+          actorId: actor.id,
+          actorName: actor.name,
+          targetId: fromHolderId,
+          targetName: prevHolder ? prevHolder.name : '',
+          giftIdx: gift.idx,
+          giftLabel: liveGiftDisplayLabel(gift),
+          text: actor.name + ' steals ' + liveGiftDisplayLabel(gift) + ' from ' + (prevHolder ? prevHolder.name : '—') + '.'
+        });
+      } else if (pending.action === 'pass') {
+        live.log.unshift({
+          id: entryId,
+          turn: turnNo,
+          type: 'pass',
+          actorId: actor.id,
+          actorName: actor.name,
+          targetId: '',
+          targetName: '',
+          giftIdx: null,
+          giftLabel: '',
+          text: actor.name + ' passes.'
+        });
+      } else {
+        return;
+      }
+
+      live.pending = null;
+      live.currentTurnIndex = (live.currentTurnIndex + 1) % live.order.length;
+      saveState(false);
+      renderLiveOrder();
+      renderLiveTable();
       renderLiveGiftGrid();
+      renderLiveContext();
+      updateLiveActionCluster();
+      updateLiveTurnBar();
+      renderLiveLog();
+    }
+
+    // Step back one confirmed turn: reverse its gift effect, pop the log entry, and
+    // return the turn pointer to that operative so the GM can re-record. Unlimited.
+    function previousLiveTurn() {
+      const live = currentLive();
+      if (!live) return;
+      // If an Open is confirmed but not yet described (not logged), step back to the
+      // selection step for the same operative instead of touching the log.
+      if (live.pending && live.pending.action === 'open' && live.pending.phase === 'describe') {
+        live.pending = { action: 'open', phase: 'select' };
+        const input = document.getElementById('liveGiftLabelInput');
+        if (input) input.value = '';
+        saveState(false);
+        renderLiveContext();
+        updateLiveActionCluster();
+        return;
+      }
+      if (!live.log || live.log.length === 0) return;
+      const entry = live.log[0];
+
+      if (typeof entry.giftIdx === 'number' && live.gifts && Array.isArray(live.gifts.items)) {
+        const gift = live.gifts.items.find(it => it.idx === entry.giftIdx);
+        if (gift) {
+          if (entry.type === 'open') {
+            gift.holderId = null;
+            gift.label = '';
+          } else if (entry.type === 'steal') {
+            gift.holderId = entry.targetId || null;
+          }
+        }
+      }
+
+      live.log.shift();
+      const actorIdx = live.order.indexOf(entry.actorId);
+      live.currentTurnIndex = actorIdx !== -1 ? actorIdx : 0;
+      live.pending = null;
+      saveState(false);
+      renderLiveOrder();
+      renderLiveTable();
+      renderLiveGiftGrid();
+      renderLiveContext();
+      updateLiveActionCluster();
+      updateLiveTurnBar();
+      renderLiveLog();
     }
 
     function showLiveView() {
@@ -2812,11 +3133,16 @@
     document.getElementById('exitLiveBtn').addEventListener('click', exitLiveConsole);
     document.getElementById('liveRandomizeBtn').addEventListener('click', randomizeLiveOrder);
     document.getElementById('liveLockBtn').addEventListener('click', toggleLiveLock);
-    document.getElementById('liveAdvanceTurnBtn').addEventListener('click', advanceLiveTurn);
-    document.getElementById('liveLogAddBtn').addEventListener('click', appendLiveLog);
-    document.getElementById('liveLogActionSelect').addEventListener('change', () => {
-      document.getElementById('liveLogTargetSelect').disabled = document.getElementById('liveLogActionSelect').value !== 'steal';
+    document.getElementById('liveActOpenBtn').addEventListener('click', () => stageLiveMove('open'));
+    document.getElementById('liveActStealBtn').addEventListener('click', () => stageLiveMove('steal'));
+    document.getElementById('liveActPassBtn').addEventListener('click', () => stageLiveMove('pass'));
+    document.getElementById('liveConfirmBtn').addEventListener('click', commitLiveTurn);
+    document.getElementById('livePrevTurnBtn').addEventListener('click', previousLiveTurn);
+    document.getElementById('liveGiftLabelInput').addEventListener('input', updateLiveActionCluster);
+    document.getElementById('liveGiftLabelInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') commitLiveTurn();
     });
+    document.getElementById('liveStealTargetSelect').addEventListener('change', updateLiveActionCluster);
 
     document.getElementById('backToGmBtn').addEventListener('click', showGmTerminal);
     document.getElementById('dossierView').addEventListener('click', () => {
