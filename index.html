@@ -216,6 +216,7 @@
               <div id="liveGiftGrid" class="live-gift-grid"></div>
             </div>
           </div>
+          <div id="liveSeatDetail" class="live-seat-detail hidden"></div>
           <div class="live-turn-bar">
             <div class="live-turn-line">
               <span class="live-turn-label">Current Turn:</span>
@@ -233,7 +234,7 @@
             </div>
             <div class="live-turn-commit" id="liveTurnCommitRow">
               <span id="livePendingBadge" class="live-pending-badge hidden">—</span>
-              <button type="button" id="liveConfirmBtn" class="mini-btn confirm">Confirm Turn</button>
+              <button type="button" id="liveConfirmBtn" class="mini-btn confirm">Confirm</button>
               <button type="button" id="livePrevTurnBtn" class="mini-btn">◂ Previous Turn</button>
             </div>
           </div>
@@ -2062,6 +2063,7 @@
     /* ============ Live Exchange Console (day-of, visual shell) ============ */
     let activeLiveGameId = null;
     let liveDragState = null;
+    let liveSelectedSeatId = null;
 
     function currentLiveGame() {
       if (!activeLiveGameId) return null;
@@ -2132,7 +2134,7 @@
     function buildLiveGiftItems(count) {
       const n = Math.max(0, count | 0);
       const items = [];
-      for (let i = 0; i < n; i++) items.push({ idx: i, label: '', holderId: null });
+      for (let i = 0; i < n; i++) items.push({ idx: i, label: '', holderId: null, stealCount: 0 });
       return items;
     }
 
@@ -2154,6 +2156,7 @@
         if (typeof item.idx !== 'number') item.idx = i;
         if (typeof item.label !== 'string') item.label = '';
         if (item.holderId !== null && typeof item.holderId !== 'string') item.holderId = null;
+        if (typeof item.stealCount !== 'number' || item.stealCount < 0) item.stealCount = 0;
         return item;
       });
       g.total = g.items.length;
@@ -2483,7 +2486,7 @@
       } else if (pending && pending.action === 'pass' && passOk) {
         canConfirm = true;
       }
-      confirmBtn.textContent = describing ? 'Confirm Gift ▸' : 'Confirm Turn';
+      confirmBtn.textContent = describing ? 'Confirm Gift ▸' : 'Confirm';
       setLiveBtnDisabled(confirmBtn, !canConfirm);
       setLiveBtnDisabled(prevBtn, !(describing || (live.log && live.log.length > 0)));
 
@@ -2531,9 +2534,9 @@
         else if (options.length) sel.value = String(options[0].idx);
         labelText = 'Steal:';
         showSelect = true;
-      } else if (pending && pending.action === 'pass') {
-        labelText = 'Pass — no gift changes hands.';
       }
+      // Pass needs no follow-up input, so it shows no context subtext — the
+      // pending badge and the stamped button already convey the staged move.
 
       labelEl.textContent = labelText;
       labelEl.classList.toggle('hidden', !pending || !labelText);
@@ -2555,32 +2558,92 @@
       if (!tableEl || !live) return;
       tableEl.querySelectorAll('.live-seat').forEach(n => n.remove());
       const n = live.order.length;
-      if (n === 0) return;
+      if (n === 0) { renderLiveSeatDetail(); return; }
       const rX = 42;
       const rY = 42;
       live.order.forEach((uid, i) => {
         const m = liveMemberById(live, uid);
         const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
         const seat = document.createElement('div');
-        seat.className = 'live-seat' + (i === live.currentTurnIndex ? ' current' : '');
+        seat.className = 'live-seat clickable'
+          + (i === live.currentTurnIndex ? ' current' : '')
+          + (uid === liveSelectedSeatId ? ' selected' : '');
+        seat.dataset.uid = uid;
+        seat.setAttribute('role', 'button');
+        seat.setAttribute('tabindex', '0');
+        seat.setAttribute('aria-pressed', uid === liveSelectedSeatId ? 'true' : 'false');
         const seatName = document.createElement('span');
         seatName.className = 'live-seat-name';
         seatName.textContent = m ? m.name : '—';
         seat.appendChild(seatName);
         const held = m ? liveHeldGifts(live, m.id) : [];
         if (held.length > 0) {
+          // Badge = how many times the held gift(s) have been stolen. A freshly opened
+          // gift (never stolen) shows a plain dot: a literal "0" would read as "no gift".
+          const steals = held.reduce((sum, g) => sum + (g.stealCount || 0), 0);
           const badge = document.createElement('span');
-          badge.className = 'live-seat-badge';
-          badge.textContent = String(held.length);
+          badge.className = 'live-seat-badge' + (steals === 0 ? ' dot' : '');
+          if (steals > 0) badge.textContent = String(steals);
+          badge.setAttribute('aria-label', steals > 0
+            ? ('stolen ' + steals + (steals === 1 ? ' time' : ' times'))
+            : 'held, not yet stolen');
           seat.appendChild(badge);
           seat.title = (m.name) + ' holds: ' + held.map(g => liveGiftDisplayLabel(g)).join(', ');
         } else if (m) {
           seat.title = m.name;
         }
+        // Tapping a seat reveals what that operative currently holds (touch-friendly;
+        // the native title tooltip above is a desktop-only bonus).
+        if (m) {
+          seat.addEventListener('click', () => toggleLiveSeatDetail(uid));
+          seat.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggleLiveSeatDetail(uid);
+            }
+          });
+        }
         seat.style.left = (50 + rX * Math.cos(angle)) + '%';
         seat.style.top = (50 + rY * Math.sin(angle)) + '%';
         tableEl.appendChild(seat);
       });
+      renderLiveSeatDetail();
+    }
+
+    // Click a seat to inspect its holder's gift; click the same seat again to clear.
+    // Re-rendering the table (rather than mutating classes) keeps the selected ring
+    // and the detail text in lockstep with the single source of truth.
+    function toggleLiveSeatDetail(uid) {
+      liveSelectedSeatId = (liveSelectedSeatId === uid) ? null : uid;
+      renderLiveTable();
+    }
+
+    // Builds the possession blurb for the currently-selected seat. Derived entirely
+    // from gifts.items so it can never drift from what the badges show.
+    function renderLiveSeatDetail() {
+      const detailEl = document.getElementById('liveSeatDetail');
+      if (!detailEl) return;
+      const live = currentLive();
+      const m = (live && liveSelectedSeatId) ? liveMemberById(live, liveSelectedSeatId) : null;
+      if (!live || !m) {
+        detailEl.classList.add('hidden');
+        detailEl.textContent = '';
+        return;
+      }
+      const held = liveHeldGifts(live, m.id);
+      let text;
+      if (held.length === 0) {
+        text = m.name + ' holds no gift.';
+      } else {
+        const parts = held.map(g => {
+          const steals = g.stealCount || 0;
+          const note = steals === 0 ? 'never stolen' : ('stolen ' + steals + (steals === 1 ? ' time' : ' times'));
+          return 'Gift #' + (g.idx + 1) + ' — ' + liveGiftDisplayLabel(g) + ' (' + note + ')';
+        });
+        text = m.name + ' holds: ' + parts.join('; ') + '.';
+      }
+      detailEl.textContent = text;
+      detailEl.classList.remove('hidden');
     }
 
     function renderLiveGiftGrid() {
@@ -2720,6 +2783,7 @@
         const fromHolderId = gift.holderId;
         const prevHolder = liveMemberById(live, fromHolderId);
         gift.holderId = actor.id;
+        gift.stealCount = (gift.stealCount || 0) + 1;
         live.log.unshift({
           id: entryId,
           turn: turnNo,
@@ -2786,8 +2850,10 @@
           if (entry.type === 'open') {
             gift.holderId = null;
             gift.label = '';
+            gift.stealCount = 0;
           } else if (entry.type === 'steal') {
             gift.holderId = entry.targetId || null;
+            gift.stealCount = Math.max(0, (gift.stealCount || 0) - 1);
           }
         }
       }
@@ -2829,6 +2895,7 @@
     }
 
     function exitLiveConsole() {
+      liveSelectedSeatId = null;
       const liveView = document.getElementById('liveView');
       if (liveView) liveView.classList.remove('shown');
       setTimeout(() => {
