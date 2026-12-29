@@ -1222,3 +1222,17 @@
       .live-log-compose .theme-select { flex: 1 1 100%; }
       .live-log-compose .mini-btn { flex: 1 1 100%; }
     }
+
+    /* =====================================================================
+       Live Exchange — desktop canvas experiment.
+       Scoped to #mainContainer.live-expanded (added only while the live view is
+       shown) and gated to >=921px, so the mobile/tablet stacked layout is
+       completely unaffected. Reversible: drop the class + this block to revert.
+       ===================================================================== */
+    @media (min-width: 921px) {
+      #mainContainer.live-expanded { max-width: min(1680px, 95vw); }
+      #mainContainer.live-expanded .live-workspace { grid-template-columns: 300px minmax(0, 1fr) 340px; }
+      #mainContainer.live-expanded .live-table { max-width: min(780px, 58vh); }
+      #mainContainer.live-expanded .live-order-list { max-height: calc(100vh - 250px); }
+      #mainContainer.live-expanded .live-log-list { max-height: calc(100vh - 250px); }
+    }

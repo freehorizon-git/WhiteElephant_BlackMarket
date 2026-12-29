@@ -2488,7 +2488,7 @@
     function showLiveView() {
       const liveView = document.getElementById('liveView');
       if (!liveView) return;
-      document.getElementById('mainContainer').classList.add('wide');
+      document.getElementById('mainContainer').classList.add('wide', 'live-expanded');
       document.getElementById('gmBackBar').classList.add('hidden');
       document.getElementById('gmLockView').classList.add('hidden');
       document.getElementById('gmView').classList.add('hidden');
@@ -2504,6 +2504,7 @@
       if (!liveView) return;
       liveView.classList.remove('shown');
       liveView.classList.add('hidden');
+      document.getElementById('mainContainer').classList.remove('live-expanded');
     }
 
     function exitLiveConsole() {
