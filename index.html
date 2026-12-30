@@ -2272,23 +2272,36 @@
       updateLiveOrderControls();
     }
 
+    // The turn order is frozen while the game is locked, and stays frozen once the
+    // exchange has ended — a finished game can no longer be rearranged.
+    function liveOrderLocked(live) {
+      return !!(live && (live.locked || live.phase === 'ended'));
+    }
+
     function updateLiveOrderControls() {
       const live = currentLive();
       const randBtn = document.getElementById('liveRandomizeBtn');
       const lockBtn = document.getElementById('liveLockBtn');
       const hint = document.getElementById('liveOrderHint');
       if (!live || !randBtn || !lockBtn) return;
-      randBtn.disabled = live.locked;
-      randBtn.classList.toggle('btn-disabled', live.locked);
-      lockBtn.textContent = live.locked ? '🔒 Order Locked' : 'Confirm & Lock';
-      lockBtn.classList.toggle('confirmed', live.locked);
+      const locked = liveOrderLocked(live);
+      const isEnded = live.phase === 'ended';
+      setLiveBtnDisabled(randBtn, locked);
+      // A finished exchange can't be unlocked for editing.
+      setLiveBtnDisabled(lockBtn, isEnded);
+      lockBtn.textContent = locked ? '🔒 Order Locked' : 'Confirm & Lock';
+      lockBtn.classList.toggle('confirmed', locked);
       // Keep the hint element visible at all times so collapsing it can never pull
       // the header button down onto the first bubble; just swap the copy/styling.
       if (hint) {
-        hint.textContent = live.locked
-          ? 'Turn order locked for the game. Click "Order Locked" to unlock and rearrange.'
-          : 'Press & hold a bubble to drag it into turn order — first player at top.';
-        hint.classList.toggle('locked', live.locked);
+        if (isEnded) {
+          hint.textContent = 'Turn order locked — the exchange has ended.';
+        } else if (locked) {
+          hint.textContent = 'Turn order locked for the game. Click "Order Locked" to unlock and rearrange.';
+        } else {
+          hint.textContent = 'Press & hold a bubble to drag it into turn order — first player at top.';
+        }
+        hint.classList.toggle('locked', locked);
       }
     }
 
@@ -2296,14 +2309,15 @@
       const list = document.getElementById('liveOrderList');
       const live = currentLive();
       if (!list || !live) return;
+      const locked = liveOrderLocked(live);
       list.innerHTML = '';
-      list.classList.toggle('locked', live.locked);
+      list.classList.toggle('locked', locked);
       live.order.forEach((uid, i) => {
         const m = liveMemberById(live, uid);
         const bubble = document.createElement('div');
         bubble.className = 'live-bubble'
           + (i === live.currentTurnIndex ? ' current' : '')
-          + (live.locked ? ' locked' : '');
+          + (locked ? ' locked' : '');
         bubble.dataset.uid = uid;
 
         const num = document.createElement('span');
@@ -2329,7 +2343,7 @@
     function attachLiveDrag(bubble) {
       bubble.addEventListener('pointerdown', (e) => {
         const live = currentLive();
-        if (!live || live.locked) return;
+        if (!live || liveOrderLocked(live)) return;
         if (typeof e.button === 'number' && e.button !== 0) return;
         e.preventDefault();
         startLiveDrag(bubble, e);
@@ -2446,7 +2460,7 @@
     function commitLiveOrderFromDom() {
       const live = currentLive();
       const list = document.getElementById('liveOrderList');
-      if (!live || !list) return;
+      if (!live || !list || liveOrderLocked(live)) return;
       const uids = Array.from(list.querySelectorAll('.live-bubble')).map(b => b.dataset.uid);
       if (uids.length === 0) return;
       live.order = uids;
@@ -2456,7 +2470,7 @@
 
     function randomizeLiveOrder() {
       const live = currentLive();
-      if (!live || live.locked) return;
+      if (!live || liveOrderLocked(live)) return;
       live.order = shuffleInPlace(live.order);
       saveState(false);
       renderLiveConsole();
@@ -2465,6 +2479,8 @@
     function toggleLiveLock() {
       const live = currentLive();
       if (!live) return;
+      // A finished exchange is fully locked; Reopen Exchange is the way back in.
+      if (live.phase === 'ended') return;
       if (live.locked) {
         if (!window.confirm('Unlock the turn order for editing? This is normally locked for the whole game.')) return;
         live.locked = false;
