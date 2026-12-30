@@ -2725,14 +2725,15 @@
         txt.textContent = entry.text;
         row.appendChild(turn);
         row.appendChild(txt);
-        // Steal entries carry the running gift steal-count and, when the steal hit the
-        // cap, a plain "- LOCKED" note. Stored at commit time so rewind stays a
-        // single-entry pop.
+        // Steal entries carry the running gift steal-count. When the steal hits the cap,
+        // append the gift's name and a "LOCKED." note. Stored at commit time so rewind
+        // stays a single-entry pop.
         if (entry.type === 'steal' && typeof entry.stealCount === 'number') {
           const limit = (typeof entry.stealLimit === 'number') ? entry.stealLimit : LIVE_STEAL_LIMIT_DEFAULT;
           const meta = document.createElement('span');
           meta.className = 'live-log-meta' + (entry.locked ? ' locked' : '');
-          meta.textContent = entry.stealCount + ' of ' + limit + ' steals' + (entry.locked ? ' - LOCKED' : '');
+          meta.textContent = entry.stealCount + ' of ' + limit + ' steals'
+            + (entry.locked ? (' - ' + (entry.giftLabel || 'Gift') + ' is LOCKED.') : '');
           row.appendChild(meta);
         }
         list.appendChild(row);
