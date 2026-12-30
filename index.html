@@ -238,6 +238,7 @@
               <span id="livePendingBadge" class="live-pending-badge hidden">—</span>
               <button type="button" id="liveConfirmBtn" class="mini-btn confirm">Confirm</button>
               <button type="button" id="livePrevTurnBtn" class="mini-btn">◂ Previous Turn</button>
+              <button type="button" id="liveReopenBtn" class="mini-btn hidden">↺ Reopen Exchange</button>
             </div>
           </div>
         </section>
@@ -2231,6 +2232,14 @@
         game.live.phase = game.live.locked ? 'active' : 'setup';
       }
       normalizeLiveGifts(game.live);
+      // A save whose gifts are all opened but still marked active is promoted to the
+      // final turn so the console can never strand with no legal move.
+      if (game.live.phase !== 'final' && game.live.phase !== 'ended'
+          && liveGiftRemaining(game.live) === 0 && game.live.order.length > 0) {
+        game.live.phase = 'final';
+        game.live.recovery = null;
+        game.live.currentTurnIndex = 0;
+      }
       // A recovery slot left dangling by an order edit can't be resumed safely.
       if (game.live.recovery && (game.live.recovery.resumeIndex >= game.live.order.length
           || game.live.recovery.resumeIndex < 0)) {
@@ -2505,6 +2514,7 @@
       const confirmBtn = document.getElementById('liveConfirmBtn');
       const prevBtn = document.getElementById('livePrevTurnBtn');
       const badge = document.getElementById('livePendingBadge');
+      const reopenBtn = document.getElementById('liveReopenBtn');
       if (!live || !openBtn || !stealBtn || !passBtn || !confirmBtn || !prevBtn) return;
       const actor = liveActor(live);
       const pending = live.pending || null;
@@ -2515,14 +2525,19 @@
       // and the only ways forward are describing the gift or stepping back.
       const describing = !!(pending && pending.action === 'open' && pending.phase === 'describe');
 
-      // In the final phase Open is dead (nothing is wrapped) and Steal becomes the
-      // one-time swap; in the ended phase every move is disabled.
+      // Open is only useful while wrapped gifts remain; in the final phase nothing is
+      // wrapped and in the ended phase every move is disabled. Pass is a final-turn-
+      // only option, surfaced as "Stand Pat (End Game)".
       const canOpen = !!(actor && !isFinal && !isEnded && liveNextWrappedGift(live));
       const canSteal = !!(actor && !isEnded && liveStealableGifts(live, actor.id).length > 0);
       const passOk = !!(actor && !isEnded && canPass(live, actor));
 
-      // "Stand Pat" is the final-turn name for Pass.
-      passBtn.textContent = isFinal ? 'Stand Pat' : 'Pass';
+      // Final turn: Open is dead (nothing wrapped) and Pass becomes "Stand Pat"; once
+      // ended the console is fully read-only, so every move control is hidden.
+      openBtn.classList.toggle('hidden', isFinal || isEnded);
+      stealBtn.classList.toggle('hidden', isEnded);
+      passBtn.classList.toggle('hidden', !isFinal);
+      passBtn.textContent = 'STAND PAT (End Game)';
 
       [
         [openBtn, canOpen, 'open'],
@@ -2546,8 +2561,12 @@
         canConfirm = true;
       }
       confirmBtn.textContent = describing ? 'Confirm Gift ▸' : 'Confirm';
-      setLiveBtnDisabled(confirmBtn, !canConfirm);
-      setLiveBtnDisabled(prevBtn, !(describing || (live.log && live.log.length > 0)));
+      confirmBtn.classList.toggle('hidden', isEnded);
+      setLiveBtnDisabled(confirmBtn, isEnded || !canConfirm);
+      // Once the game is locked, Previous Turn gives way to Reopen.
+      prevBtn.classList.toggle('hidden', isEnded);
+      setLiveBtnDisabled(prevBtn, isEnded || !(describing || (live.log && live.log.length > 0)));
+      if (reopenBtn) reopenBtn.classList.toggle('hidden', !isEnded);
 
       if (badge) {
         badge.classList.toggle('hidden', !pending);
@@ -2836,18 +2855,10 @@
       updateLiveActionCluster();
     }
 
-    // A player with no gift in hand must acquire one (Open or Steal) — passing is
-    // reserved for a player who already holds a gift, i.e. Stand Pat on the final
-    // turn. The only exception is a true deadlock (nothing wrapped, nothing
-    // stealable), kept so a fully locked table can never lock up the game.
+    // Pass is only ever meaningful on the final turn, where it becomes "Stand Pat"
+    // and ends the exchange. Everywhere else the operative must Open or Steal.
     function canPass(live, member) {
-      if (!member) return false;
-      if (liveHeldGifts(live, member.id).length === 0) {
-        const canOpen = !!liveNextWrappedGift(live);
-        const canSteal = liveStealableGifts(live, member.id).length > 0;
-        return !canOpen && !canSteal;
-      }
-      return true;
+      return !!(live && member && live.phase === 'final');
     }
 
     function commitLiveTurn() {
@@ -2875,6 +2886,7 @@
           const actorGift = liveHeldGifts(live, actor.id)[0] || null;
           if (!targetGift || !targetGift.holderId || targetGift.holderId === actor.id
               || liveGiftLocked(live, targetGift) || !actorGift) return;
+          if (!window.confirm('This swap ends the exchange. No further turns will be recorded and the console will lock. End the game?')) return;
           const targetId = targetGift.holderId;
           const targetMember = liveMemberById(live, targetId);
           // Swap: the actor's gift and the target's gift change hands.
@@ -2903,6 +2915,7 @@
               + liveGiftDisplayLabel(targetGift) + ' with ' + (targetMember ? targetMember.name : '—') + '.'
           });
         } else if (pending.action === 'pass') {
+          if (!window.confirm('Stand Pat ends the exchange. No further turns will be recorded and the console will lock. End the game?')) return;
           live.log.unshift({
             id: finalEntryId,
             turn: finalTurnNo,
@@ -3128,6 +3141,15 @@
       updateLiveActionCluster();
       updateLiveTurnBar();
       renderLiveLog();
+    }
+
+    // Reopen a locked (ended) exchange: confirm, then step back over the final move so
+    // the console returns to the final turn with Previous Turn re-enabled.
+    function reopenLiveExchange() {
+      const live = currentLive();
+      if (!live || live.phase !== 'ended') return;
+      if (!window.confirm('Reopen the exchange? This unlocks the console and returns to the final turn so changes can be made.')) return;
+      previousLiveTurn();
     }
 
     function showLiveView() {
@@ -3463,6 +3485,7 @@
     document.getElementById('liveActPassBtn').addEventListener('click', () => stageLiveMove('pass'));
     document.getElementById('liveConfirmBtn').addEventListener('click', commitLiveTurn);
     document.getElementById('livePrevTurnBtn').addEventListener('click', previousLiveTurn);
+    document.getElementById('liveReopenBtn').addEventListener('click', reopenLiveExchange);
     document.getElementById('liveGiftLabelInput').addEventListener('input', updateLiveActionCluster);
     document.getElementById('liveGiftLabelInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') commitLiveTurn();

@@ -1246,6 +1246,13 @@
     .live-turn-actions .mini-btn { padding: 7px 13px; font-size: 12px; }
     #liveActStealBtn { border-color: var(--crimson); color: #ff9b9b; }
     #liveActStealBtn:hover { border-color: var(--crimson); color: #ff8787; }
+    /* Final-turn "Stand Pat (End Game)" — the game-ending action. */
+    #liveActPassBtn {
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
 
     /* Armed (staged, unconfirmed) action */
     .mini-btn.pending {
