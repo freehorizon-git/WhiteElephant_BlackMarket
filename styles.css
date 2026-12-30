@@ -1220,6 +1220,27 @@
       color: #ffb86b;
     }
 
+    /* Final-turn / game-over banner beneath the current-turn line */
+    .live-final-banner {
+      font-family: 'Special Elite', monospace;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      line-height: 1.45;
+      text-align: center;
+      color: var(--gold-bright);
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px dashed var(--gold-dim);
+      border-radius: 8px;
+      padding: 8px 12px;
+      max-width: 560px;
+    }
+    .live-final-banner.ended {
+      color: var(--green);
+      background: rgba(64, 192, 87, 0.12);
+      border-style: solid;
+      border-color: rgba(64, 192, 87, 0.5);
+    }
+
     /* Move buttons stacked beneath the table */
     .live-turn-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
     .live-turn-actions .mini-btn { padding: 7px 13px; font-size: 12px; }

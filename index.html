@@ -223,6 +223,7 @@
               <span id="liveTurnName" class="live-turn-name">—</span>
               <span id="liveTurnNote" class="live-turn-note hidden"></span>
             </div>
+            <div id="liveFinalBanner" class="live-final-banner hidden"></div>
             <div class="live-turn-actions" id="liveTurnActionRow">
               <button type="button" id="liveActOpenBtn" class="mini-btn">Open a Gift</button>
               <button type="button" id="liveActStealBtn" class="mini-btn">Steal a Gift</button>
@@ -2224,6 +2225,11 @@
       if (typeof game.live.stealLimit !== 'number' || game.live.stealLimit < 1) {
         game.live.stealLimit = LIVE_STEAL_LIMIT_DEFAULT;
       }
+      // Phase self-heal: valid phases are setup/active/final/ended. Legacy saves (or
+      // malformed ones) fall back to a state derived from the locked flag.
+      if (['setup', 'active', 'final', 'ended'].indexOf(game.live.phase) === -1) {
+        game.live.phase = game.live.locked ? 'active' : 'setup';
+      }
       normalizeLiveGifts(game.live);
       // A recovery slot left dangling by an order edit can't be resumed safely.
       if (game.live.recovery && (game.live.recovery.resumeIndex >= game.live.order.length
@@ -2453,10 +2459,11 @@
       if (live.locked) {
         if (!window.confirm('Unlock the turn order for editing? This is normally locked for the whole game.')) return;
         live.locked = false;
-        live.phase = 'setup';
+        // Preserve the final/ended phase; only a live game resets to setup.
+        if (live.phase !== 'final' && live.phase !== 'ended') live.phase = 'setup';
       } else {
         live.locked = true;
-        live.phase = 'active';
+        if (live.phase !== 'final' && live.phase !== 'ended') live.phase = 'active';
       }
       saveState(false);
       renderLiveConsole();
@@ -2477,13 +2484,14 @@
       const actor = liveActor(live);
       const who = actor ? actor.name : '—';
       if (!pending) return '';
+      const isFinal = !!(live && live.phase === 'final');
       if (pending.action === 'steal') {
         const sel = document.getElementById('liveStealTargetSelect');
         const opt = sel ? sel.options[sel.selectedIndex] : null;
         const label = (opt && opt.dataset && opt.dataset.label) ? opt.dataset.label : 'a gift';
-        return who + ' steals ' + label;
+        return who + (isFinal ? ' swaps for ' : ' steals ') + label;
       }
-      if (pending.action === 'pass') return who + ' passes';
+      if (pending.action === 'pass') return who + (isFinal ? ' stands pat' : ' passes');
       return who + ' opens a gift';
     }
 
@@ -2500,13 +2508,21 @@
       if (!live || !openBtn || !stealBtn || !passBtn || !confirmBtn || !prevBtn) return;
       const actor = liveActor(live);
       const pending = live.pending || null;
+      const phase = live.phase || 'active';
+      const isFinal = phase === 'final';
+      const isEnded = phase === 'ended';
       // Once an Open is confirmed we enter the description step: the move is locked
       // and the only ways forward are describing the gift or stepping back.
       const describing = !!(pending && pending.action === 'open' && pending.phase === 'describe');
 
-      const canOpen = !!(actor && liveNextWrappedGift(live));
-      const canSteal = !!(actor && liveStealableGifts(live, actor.id).length > 0);
-      const passOk = !!(actor && canPass(live, actor));
+      // In the final phase Open is dead (nothing is wrapped) and Steal becomes the
+      // one-time swap; in the ended phase every move is disabled.
+      const canOpen = !!(actor && !isFinal && !isEnded && liveNextWrappedGift(live));
+      const canSteal = !!(actor && !isEnded && liveStealableGifts(live, actor.id).length > 0);
+      const passOk = !!(actor && !isEnded && canPass(live, actor));
+
+      // "Stand Pat" is the final-turn name for Pass.
+      passBtn.textContent = isFinal ? 'Stand Pat' : 'Pass';
 
       [
         [openBtn, canOpen, 'open'],
@@ -2575,7 +2591,7 @@
         });
         if (prevValue && options.some(g => String(g.idx) === prevValue)) sel.value = prevValue;
         else if (options.length) sel.value = String(options[0].idx);
-        labelText = 'Steal:';
+        labelText = (live.phase === 'final') ? 'Swap for:' : 'Steal:';
         showSelect = true;
       }
       // Pass needs no follow-up input, so it shows no context subtext — the
@@ -2587,17 +2603,46 @@
       sel.classList.toggle('hidden', !showSelect);
     }
 
+    // One-line holdings summary shown once the exchange has ended.
+    function liveFinalSummary(live) {
+      if (!live || !Array.isArray(live.order)) return '';
+      const parts = live.order.map(uid => {
+        const m = liveMemberById(live, uid);
+        const held = liveHeldGifts(live, uid);
+        const label = held.length ? liveGiftDisplayLabel(held[0]) : 'no gift';
+        return (m ? m.name : '—') + ' — ' + label;
+      });
+      return parts.join('; ') + '.';
+    }
+
     function updateLiveTurnBar() {
       const live = currentLive();
       const nameEl = document.getElementById('liveTurnName');
       if (!live || !nameEl) return;
+      const phase = live.phase || 'active';
       const m = liveMemberById(live, live.order[live.currentTurnIndex]);
       nameEl.textContent = m ? m.name : '—';
       const noteEl = document.getElementById('liveTurnNote');
       if (noteEl) {
-        const rec = !!liveRecovery(live);
+        const rec = !!liveRecovery(live) && phase !== 'final' && phase !== 'ended';
         noteEl.classList.toggle('hidden', !rec);
         noteEl.textContent = rec ? '↺ Recovery — must open or steal (can’t reclaim the last gift)' : '';
+      }
+      const banner = document.getElementById('liveFinalBanner');
+      if (banner) {
+        if (phase === 'final') {
+          banner.classList.remove('hidden', 'ended');
+          banner.textContent = 'FINAL TURN — ' + (m ? m.name : 'Player 1')
+            + ': swap a gift (respecting steal limits) or stand pat to end the exchange.';
+        } else if (phase === 'ended') {
+          banner.classList.remove('hidden');
+          banner.classList.add('ended');
+          banner.textContent = 'Exchange complete. ' + liveFinalSummary(live);
+        } else {
+          banner.classList.add('hidden');
+          banner.classList.remove('ended');
+          banner.textContent = '';
+        }
       }
     }
 
@@ -2774,6 +2819,7 @@
       if (!live) return;
       const actor = liveActor(live);
       if (!actor) return;
+      if (live.phase === 'ended') return;
       if (action === 'open' && !liveNextWrappedGift(live)) return;
       if (action === 'steal' && liveStealableGifts(live, actor.id).length === 0) return;
       if (action === 'pass' && !canPass(live, actor)) return;
@@ -2790,15 +2836,18 @@
       updateLiveActionCluster();
     }
 
-    // Pass is open to all on a normal turn. On a recovery turn the operative must
-    // open or steal — Pass only re-appears as a last resort so a fully locked table
-    // (nothing wrapped, nothing stealable) can't deadlock the game.
+    // A player with no gift in hand must acquire one (Open or Steal) — passing is
+    // reserved for a player who already holds a gift, i.e. Stand Pat on the final
+    // turn. The only exception is a true deadlock (nothing wrapped, nothing
+    // stealable), kept so a fully locked table can never lock up the game.
     function canPass(live, member) {
       if (!member) return false;
-      if (!liveRecovery(live)) return true;
-      const canOpen = !!liveNextWrappedGift(live);
-      const canSteal = liveStealableGifts(live, member.id).length > 0;
-      return !canOpen && !canSteal;
+      if (liveHeldGifts(live, member.id).length === 0) {
+        const canOpen = !!liveNextWrappedGift(live);
+        const canSteal = liveStealableGifts(live, member.id).length > 0;
+        return !canOpen && !canSteal;
+      }
+      return true;
     }
 
     function commitLiveTurn() {
@@ -2807,6 +2856,83 @@
       const pending = live.pending;
       const actor = liveActor(live);
       if (!pending || !actor) return;
+      if (live.phase === 'ended') return;
+
+      // Final turn: every gift is opened and the turn has been handed to the first
+      // player. "Steal" performs a one-time SWAP of two gifts; "Stand Pat" (pass)
+      // ends the game. Either action ends the exchange.
+      if (live.phase === 'final') {
+        const finalEntryId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const finalTurnNo = live.log.length + 1;
+        const finalPrevTurn = {
+          turnIndex: live.currentTurnIndex,
+          recovery: live.recovery ? { ...live.recovery } : null,
+          phase: 'final'
+        };
+        if (pending.action === 'steal') {
+          const sel = document.getElementById('liveStealTargetSelect');
+          const targetGift = sel ? live.gifts.items.find(it => String(it.idx) === sel.value) : null;
+          const actorGift = liveHeldGifts(live, actor.id)[0] || null;
+          if (!targetGift || !targetGift.holderId || targetGift.holderId === actor.id
+              || liveGiftLocked(live, targetGift) || !actorGift) return;
+          const targetId = targetGift.holderId;
+          const targetMember = liveMemberById(live, targetId);
+          // Swap: the actor's gift and the target's gift change hands.
+          actorGift.holderId = targetId;
+          targetGift.holderId = actor.id;
+          targetGift.stealCount = (targetGift.stealCount || 0) + 1;
+          live.log.unshift({
+            id: finalEntryId,
+            turn: finalTurnNo,
+            type: 'steal',
+            final: true,
+            wasRecovery: false,
+            prevTurn: finalPrevTurn,
+            actorId: actor.id,
+            actorName: actor.name,
+            targetId: targetId,
+            targetName: targetMember ? targetMember.name : '',
+            giftIdx: targetGift.idx,
+            actorGiftIdx: actorGift.idx,
+            giftLabel: liveGiftDisplayLabel(targetGift),
+            actorGiftLabel: liveGiftDisplayLabel(actorGift),
+            stealCount: targetGift.stealCount,
+            stealLimit: liveStealLimit(live),
+            locked: liveGiftLocked(live, targetGift),
+            text: actor.name + ' swaps ' + liveGiftDisplayLabel(actorGift) + ' for '
+              + liveGiftDisplayLabel(targetGift) + ' with ' + (targetMember ? targetMember.name : '—') + '.'
+          });
+        } else if (pending.action === 'pass') {
+          live.log.unshift({
+            id: finalEntryId,
+            turn: finalTurnNo,
+            type: 'pass',
+            final: true,
+            wasRecovery: false,
+            prevTurn: finalPrevTurn,
+            actorId: actor.id,
+            actorName: actor.name,
+            targetId: '',
+            targetName: '',
+            giftIdx: null,
+            giftLabel: '',
+            text: actor.name + ' stands pat. The exchange is over.'
+          });
+        } else {
+          return;
+        }
+        live.pending = null;
+        live.phase = 'ended';
+        saveState(false);
+        renderLiveOrder();
+        renderLiveTable();
+        renderLiveGiftGrid();
+        renderLiveContext();
+        updateLiveActionCluster();
+        updateLiveTurnBar();
+        renderLiveLog();
+        return;
+      }
 
       // Step 1 of an Open: confirm the move and reveal the description field. Nothing
       // is logged and the turn does not advance until the gift is described.
@@ -2829,7 +2955,8 @@
       const wasRecoveryTurn = !!live.recovery;
       const prevTurn = {
         turnIndex: live.currentTurnIndex,
-        recovery: live.recovery ? { ...live.recovery } : null
+        recovery: live.recovery ? { ...live.recovery } : null,
+        phase: live.phase || 'active'
       };
       let stolenFromId = null;
       let movedGiftIdx = null;
@@ -2924,6 +3051,13 @@
       } else {
         live.currentTurnIndex = (live.currentTurnIndex + 1) % live.order.length;
       }
+      // Every gift has been opened → hand the final turn to the first player (seat 0),
+      // who will either swap (a one-time swap) or stand pat to end the exchange.
+      if (liveGiftRemaining(live) === 0 && live.order.length > 0) {
+        live.phase = 'final';
+        live.recovery = null;
+        live.currentTurnIndex = 0;
+      }
       saveState(false);
       renderLiveOrder();
       renderLiveTable();
@@ -2963,6 +3097,11 @@
           } else if (entry.type === 'steal') {
             gift.holderId = entry.targetId || null;
             gift.stealCount = Math.max(0, (gift.stealCount || 0) - 1);
+            // A final-turn steal is a swap: hand the actor's gift back to the actor too.
+            if (entry.final && typeof entry.actorGiftIdx === 'number') {
+              const actorGift = live.gifts.items.find(it => it.idx === entry.actorGiftIdx);
+              if (actorGift) actorGift.holderId = entry.actorId || null;
+            }
           }
         }
       }
@@ -2973,6 +3112,8 @@
         // recovery chain steps back through the sequence correctly.
         live.currentTurnIndex = entry.prevTurn.turnIndex;
         live.recovery = entry.prevTurn.recovery ? { ...entry.prevTurn.recovery } : null;
+        // Unwind the final-turn phase (final ↔ ended) along with the move.
+        if (entry.prevTurn.phase) live.phase = entry.prevTurn.phase;
       } else {
         // Legacy entries (saved before recovery turns existed): derive from the actor.
         const actorIdx = live.order.indexOf(entry.actorId);
