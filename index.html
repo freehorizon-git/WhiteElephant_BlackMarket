@@ -221,6 +221,7 @@
             <div class="live-turn-line">
               <span class="live-turn-label">Current Turn:</span>
               <span id="liveTurnName" class="live-turn-name">—</span>
+              <span id="liveTurnNote" class="live-turn-note hidden"></span>
             </div>
             <div class="live-turn-actions" id="liveTurnActionRow">
               <button type="button" id="liveActOpenBtn" class="mini-btn">Open a Gift</button>
@@ -2069,6 +2070,14 @@
     // override it; this constant is only the fallback for new/legacy games.
     const LIVE_STEAL_LIMIT_DEFAULT = 3;
 
+    // Recovery turn: the operative who was just robbed must open a gift or steal, and
+    // may not re-steal the gift taken from them. live.recovery carries the forbidden
+    // gift index plus the order slot normal rotation resumes at once the chain ends
+    // (i.e. someone opens a wrapped gift). null on a normal turn.
+    function liveRecovery(live) {
+      return (live && live.recovery) ? live.recovery : null;
+    }
+
     function currentLiveGame() {
       if (!activeLiveGameId) return null;
       return state.confirmedGames.find(g => g.id === activeLiveGameId) || null;
@@ -2132,7 +2141,8 @@
     function liveStealableGifts(live, actorId) {
       if (!live || !live.gifts || !Array.isArray(live.gifts.items)) return [];
       return live.gifts.items
-        .filter(it => it.holderId && it.holderId !== actorId && !liveGiftLocked(live, it))
+        .filter(it => it.holderId && it.holderId !== actorId && !liveGiftLocked(live, it)
+          && !(live.recovery && it.idx === live.recovery.forbiddenGiftIdx))
         .sort((a, b) => liveGiftRecency(live, b) - liveGiftRecency(live, a));
     }
 
@@ -2179,6 +2189,12 @@
       });
       g.total = g.items.length;
       if (live.pending === undefined) live.pending = null;
+      // Recovery-turn state (added later): self-heal to null if absent or malformed.
+      if (live.recovery === undefined) live.recovery = null;
+      if (live.recovery && (typeof live.recovery.forbiddenGiftIdx !== 'number'
+          || typeof live.recovery.resumeIndex !== 'number')) {
+        live.recovery = null;
+      }
     }
 
     function ensureLiveState(game) {
@@ -2209,6 +2225,11 @@
         game.live.stealLimit = LIVE_STEAL_LIMIT_DEFAULT;
       }
       normalizeLiveGifts(game.live);
+      // A recovery slot left dangling by an order edit can't be resumed safely.
+      if (game.live.recovery && (game.live.recovery.resumeIndex >= game.live.order.length
+          || game.live.recovery.resumeIndex < 0)) {
+        game.live.recovery = null;
+      }
       return game.live;
     }
 
@@ -2572,6 +2593,12 @@
       if (!live || !nameEl) return;
       const m = liveMemberById(live, live.order[live.currentTurnIndex]);
       nameEl.textContent = m ? m.name : '—';
+      const noteEl = document.getElementById('liveTurnNote');
+      if (noteEl) {
+        const rec = !!liveRecovery(live);
+        noteEl.classList.toggle('hidden', !rec);
+        noteEl.textContent = rec ? '↺ Recovery — must open or steal (can’t reclaim the last gift)' : '';
+      }
     }
 
     function renderLiveTable() {
@@ -2715,7 +2742,7 @@
       live.log.forEach((entry, index) => {
         const row = document.createElement('div');
         const typeClass = entry.type === 'steal' ? 'steal' : (entry.type === 'pass' ? 'pass' : 'open');
-        row.className = 'live-log-item ' + typeClass;
+        row.className = 'live-log-item ' + typeClass + (entry.wasRecovery ? ' recovery' : '');
         const turnNo = (typeof entry.turn === 'number') ? entry.turn : (live.log.length - index);
         const turn = document.createElement('span');
         turn.className = 'live-log-turn';
@@ -2763,9 +2790,15 @@
       updateLiveActionCluster();
     }
 
-    // Pass availability rule is intentionally undefined for now — open to all.
+    // Pass is open to all on a normal turn. On a recovery turn the operative must
+    // open or steal — Pass only re-appears as a last resort so a fully locked table
+    // (nothing wrapped, nothing stealable) can't deadlock the game.
     function canPass(live, member) {
-      return !!member;
+      if (!member) return false;
+      if (!liveRecovery(live)) return true;
+      const canOpen = !!liveNextWrappedGift(live);
+      const canSteal = liveStealableGifts(live, member.id).length > 0;
+      return !canOpen && !canSteal;
     }
 
     function commitLiveTurn() {
@@ -2791,6 +2824,15 @@
 
       const entryId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const turnNo = live.log.length + 1;
+      // Snapshot the pre-move turn position so Previous Turn can unwind a recovery
+      // chain, and record whether this move is itself a recovery turn.
+      const wasRecoveryTurn = !!live.recovery;
+      const prevTurn = {
+        turnIndex: live.currentTurnIndex,
+        recovery: live.recovery ? { ...live.recovery } : null
+      };
+      let stolenFromId = null;
+      let movedGiftIdx = null;
 
       if (pending.action === 'open') {
         // Step 2: the operative describes what they unwrapped; now it becomes a turn.
@@ -2806,6 +2848,8 @@
           id: entryId,
           turn: turnNo,
           type: 'open',
+          wasRecovery: wasRecoveryTurn,
+          prevTurn: prevTurn,
           actorId: actor.id,
           actorName: actor.name,
           targetId: '',
@@ -2821,12 +2865,16 @@
         if (!gift || !gift.holderId || liveGiftLocked(live, gift)) return;
         const fromHolderId = gift.holderId;
         const prevHolder = liveMemberById(live, fromHolderId);
+        stolenFromId = fromHolderId;
+        movedGiftIdx = gift.idx;
         gift.holderId = actor.id;
         gift.stealCount = (gift.stealCount || 0) + 1;
         live.log.unshift({
           id: entryId,
           turn: turnNo,
           type: 'steal',
+          wasRecovery: wasRecoveryTurn,
+          prevTurn: prevTurn,
           actorId: actor.id,
           actorName: actor.name,
           targetId: fromHolderId,
@@ -2843,6 +2891,8 @@
           id: entryId,
           turn: turnNo,
           type: 'pass',
+          wasRecovery: wasRecoveryTurn,
+          prevTurn: prevTurn,
           actorId: actor.id,
           actorName: actor.name,
           targetId: '',
@@ -2856,7 +2906,24 @@
       }
 
       live.pending = null;
-      live.currentTurnIndex = (live.currentTurnIndex + 1) % live.order.length;
+      if (pending.action === 'steal') {
+        // The robbed operative takes over the recovery obligation immediately. A steal
+        // during recovery continues the chain (resumeIndex is preserved); the first
+        // steal of a chain pins resumeIndex just past the original stealer.
+        const victimIdx = live.order.indexOf(stolenFromId);
+        const resumeIndex = wasRecoveryTurn
+          ? live.recovery.resumeIndex
+          : (live.currentTurnIndex + 1) % live.order.length;
+        live.recovery = { forbiddenGiftIdx: movedGiftIdx, resumeIndex: resumeIndex };
+        live.currentTurnIndex = victimIdx !== -1 ? victimIdx : resumeIndex;
+      } else if (wasRecoveryTurn) {
+        // Opening a wrapped gift (or the deadlock-fallback pass) ends the chain and
+        // hands normal rotation back where it would have continued.
+        live.currentTurnIndex = live.recovery.resumeIndex;
+        live.recovery = null;
+      } else {
+        live.currentTurnIndex = (live.currentTurnIndex + 1) % live.order.length;
+      }
       saveState(false);
       renderLiveOrder();
       renderLiveTable();
@@ -2901,8 +2968,16 @@
       }
 
       live.log.shift();
-      const actorIdx = live.order.indexOf(entry.actorId);
-      live.currentTurnIndex = actorIdx !== -1 ? actorIdx : 0;
+      if (entry.prevTurn) {
+        // Restore the exact pre-move position (and any recovery frame) so unwinding a
+        // recovery chain steps back through the sequence correctly.
+        live.currentTurnIndex = entry.prevTurn.turnIndex;
+        live.recovery = entry.prevTurn.recovery ? { ...entry.prevTurn.recovery } : null;
+      } else {
+        // Legacy entries (saved before recovery turns existed): derive from the actor.
+        const actorIdx = live.order.indexOf(entry.actorId);
+        live.currentTurnIndex = actorIdx !== -1 ? actorIdx : 0;
+      }
       live.pending = null;
       saveState(false);
       renderLiveOrder();
