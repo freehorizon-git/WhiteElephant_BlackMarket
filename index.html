@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Black Market Exchange // Confidential Dossier</title>
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 
@@ -312,6 +312,32 @@
     document.head.appendChild(fontLink);
 
     const STORAGE_KEY = 'bm_elephant_gm_state_v1';
+    // Last-screen memory so a browser refresh returns the GM to where they were
+    // ('terminal' | 'launchpad' | 'live'). Operative #z dossier links are never
+    // remembered - a refresh re-derives them straight from the URL hash.
+    const SCREEN_KEY = 'bm_elephant_last_screen_v1';
+    const LIVE_GAME_KEY = 'bm_elephant_last_live_game_v1';
+
+    function rememberScreen(name, liveGameId) {
+      try {
+        if (!name) {
+          localStorage.removeItem(SCREEN_KEY);
+          localStorage.removeItem(LIVE_GAME_KEY);
+          return;
+        }
+        localStorage.setItem(SCREEN_KEY, name);
+        if (name === 'live' && liveGameId) localStorage.setItem(LIVE_GAME_KEY, liveGameId);
+        else localStorage.removeItem(LIVE_GAME_KEY);
+      } catch (e) {}
+    }
+
+    function recalledScreen() {
+      try { return localStorage.getItem(SCREEN_KEY); } catch (e) { return null; }
+    }
+
+    function recalledLiveGameId() {
+      try { return localStorage.getItem(LIVE_GAME_KEY); } catch (e) { return null; }
+    }
 
     const DEFAULT_PROMPTS = [
       { active: true,  tier: "Tier: Jackpot",   price: 65, title: "Main Character Energy", desc: "\"Buy something that makes a person feel as though the camera just panned to them in slow motion while a cello played in the background. Make them look expensive, dramatic, and slightly untouchable.\"" },
@@ -3224,6 +3250,7 @@
       liveView.classList.remove('shown');
       void liveView.offsetWidth; // reflow so the enter transition always replays
       liveView.classList.add('shown');
+      rememberScreen('live', activeLiveGameId);
     }
 
     function hideLiveView() {
@@ -3265,6 +3292,7 @@
         backFace.classList.add('face-inactive');
         frontFace.classList.remove('face-inactive');
       }
+      rememberScreen(showLaunchpad ? 'launchpad' : 'terminal');
     }
 
     
@@ -3325,6 +3353,57 @@
           }
         } catch (e) {}
       }
+      await restoreLastScreen(true);
+    }
+
+    // Run a restore synchronously with entry transitions suppressed, so a browser refresh
+    // snaps straight to the remembered screen instead of replaying the flip / console
+    // enter animations. The forced reflow commits the final state while suppression is
+    // active; re-enabling afterwards leaves the transform/opacity unchanged, so nothing
+    // animates. Only used for load-time restores, never for in-app navigation.
+    function withoutScreenTransitions(fn) {
+      const root = document.documentElement;
+      root.classList.add('restoring-screen');
+      try {
+        fn();
+        void document.body.offsetWidth;
+      } finally {
+        root.classList.remove('restoring-screen');
+      }
+    }
+
+    // Restore the screen the user was last on before a refresh (Terminal / Launchpad /
+    // Live Console). Always gated by GM clearance; operative #z deep links are handled
+    // earlier in route() and take priority over any remembered screen. `suppressAnim`
+    // is set on page load only, so in-app navigation keeps its transitions.
+    async function restoreLastScreen(suppressAnim) {
+      if (!(await hasGmClearance())) {
+        showGmLockScreen();
+        return;
+      }
+
+      const target = recalledScreen();
+      const apply = (fn) => (suppressAnim ? withoutScreenTransitions(fn) : fn());
+
+      if (target === 'live') {
+        const gameId = recalledLiveGameId();
+        const game = gameId ? state.confirmedGames.find(g => g.id === gameId) : null;
+        if (game) {
+          apply(() => startLiveSession(game));
+          return;
+        }
+      }
+
+      if (target === 'launchpad' || target === 'live') {
+        // Explicit Launchpad memory, or a remembered 'live' game that no longer exists.
+        await showGmTerminal();
+        apply(() => {
+          setGmFace(true);
+          renderLaunchpad();
+        });
+        return;
+      }
+
       await showGmTerminal();
     }
 
@@ -3504,6 +3583,7 @@
       if (!ok) return;
 
       localStorage.removeItem(STORAGE_KEY);
+      rememberScreen(null);
       state = { players: 10, buyIn: 30, venmoHandle: '', theme: 'obsidian', confirmedGames: [], nextGameNumber: 1, prompts: buildDefaultPrompts() };
       selectedIdx = 0;
       isEditingSelected = false;
@@ -3565,7 +3645,7 @@
         localStorage.setItem(GM_AUTH_KEY, '1');
         errEl.textContent = '';
         inputEl.value = '';
-        await showGmTerminal();
+        await restoreLastScreen();
       } else {
         errEl.textContent = 'Access Denied: Invalid clearance code.';
       }

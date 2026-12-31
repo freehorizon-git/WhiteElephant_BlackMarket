@@ -306,6 +306,14 @@
     .gm-flip-inner.show-launchpad {
       transform: rotateY(180deg);
     }
+
+    /* When restoring the last screen on load, snap straight to the target face / console
+       without replaying the flip or the console enter transition. Scoped to the brief
+       restore window via the html.restoring-screen class toggled in JS. */
+    html.restoring-screen .gm-flip-inner,
+    html.restoring-screen .live-view {
+      transition: none !important;
+    }
     .gm-face {
       grid-area: 1 / 1;
       backface-visibility: hidden;
