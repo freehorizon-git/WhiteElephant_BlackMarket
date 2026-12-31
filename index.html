@@ -2537,9 +2537,12 @@
       const phase = live.phase || 'active';
       const isFinal = phase === 'final';
       const isEnded = phase === 'ended';
-      // Once an Open is confirmed we enter the description step: the move is locked
-      // and the only ways forward are describing the gift or stepping back.
+      // Once an Open or Steal is confirmed we enter its follow-up step (describe the
+      // gift / pick the target): the move is locked and the only ways forward are
+      // completing that step or stepping back to the armed step.
       const describing = !!(pending && pending.action === 'open' && pending.phase === 'describe');
+      const stealTarget = !!(pending && pending.action === 'steal' && pending.phase === 'target');
+      const locked = describing || stealTarget;
 
       // Open is only useful while wrapped gifts remain; in the final phase nothing is
       // wrapped and in the ended phase every move is disabled. Pass is a final-turn-
@@ -2560,7 +2563,7 @@
         [stealBtn, canSteal, 'steal'],
         [passBtn, passOk, 'pass']
       ].forEach(pair => {
-        setLiveBtnDisabled(pair[0], describing || !pair[1]);
+        setLiveBtnDisabled(pair[0], locked || !pair[1]);
         pair[0].classList.toggle('pending', !!(pending && pending.action === pair[2]));
       });
 
@@ -2568,25 +2571,41 @@
       if (describing) {
         const input = document.getElementById('liveGiftLabelInput');
         canConfirm = !!(input && input.value.trim());
+      } else if (stealTarget) {
+        const sel = document.getElementById('liveStealTargetSelect');
+        canConfirm = !!(sel && sel.value !== '');
       } else if (pending && pending.action === 'open' && canOpen) {
         canConfirm = true;
       } else if (pending && pending.action === 'steal' && canSteal) {
-        const sel = document.getElementById('liveStealTargetSelect');
-        canConfirm = !!(sel && sel.value !== '');
+        // Armed step: Confirm reveals the gift picker (the target step).
+        canConfirm = true;
       } else if (pending && pending.action === 'pass' && passOk) {
         canConfirm = true;
       }
-      confirmBtn.textContent = describing ? 'Confirm Gift ▸' : 'Confirm';
+      confirmBtn.textContent = describing ? 'Confirm Gift ▸'
+        : (stealTarget ? 'Confirm Steal ▸' : 'Confirm');
       confirmBtn.classList.toggle('hidden', isEnded);
       setLiveBtnDisabled(confirmBtn, isEnded || !canConfirm);
       // Once the game is locked, Previous Turn gives way to Reopen.
       prevBtn.classList.toggle('hidden', isEnded);
-      setLiveBtnDisabled(prevBtn, isEnded || !(describing || (live.log && live.log.length > 0)));
+      setLiveBtnDisabled(prevBtn, isEnded || !(locked || (live.log && live.log.length > 0)));
+      // During a follow-up step (gift-title entry or target picking), stepping back only
+      // returns to the armed step for the same operative — not the previous player — so
+      // label it "Back".
+      prevBtn.textContent = locked ? '◂ Back' : '◂ Previous Turn';
       if (reopenBtn) reopenBtn.classList.toggle('hidden', !isEnded);
 
       if (badge) {
-        badge.classList.toggle('hidden', !pending);
-        if (pending) badge.textContent = livePendingText(live, pending);
+        // Two-step moves (Open, Steal) hold the badge back during their armed step — it
+        // only announces the move once the follow-up step is reached, so it never reads
+        // as "already chosen" while nothing has been picked. Pass previews immediately.
+        const preparing = !!(pending && pending.phase === 'select' && pending.action !== 'pass');
+        const showBadge = !!(pending && !preparing);
+        badge.classList.toggle('hidden', !showBadge);
+        // A staged Steal wears the crimson identity — matching its button and the steal
+        // log accent — while the other moves keep the neutral gold pending pill.
+        badge.classList.toggle('steal', !!(pending && pending.action === 'steal'));
+        if (showBadge) badge.textContent = livePendingText(live, pending);
       }
     }
 
@@ -2612,7 +2631,7 @@
           : liveNextWrappedGift(live);
         labelText = gift ? ('Gift #' + (gift.idx + 1) + ' — describe it:') : 'No wrapped gifts left';
         showInput = !!gift;
-      } else if (pending && pending.action === 'steal') {
+      } else if (pending && pending.action === 'steal' && pending.phase === 'target') {
         const options = actor ? liveStealableGifts(live, actor.id) : [];
         const prevValue = sel.value;
         sel.innerHTML = '';
@@ -2858,9 +2877,9 @@
       if (action === 'open' && !liveNextWrappedGift(live)) return;
       if (action === 'steal' && liveStealableGifts(live, actor.id).length === 0) return;
       if (action === 'pass' && !canPass(live, actor)) return;
-      // While describing a confirmed open the move is locked until it's committed
-      // (or reverted with Previous Turn).
-      if (live.pending && live.pending.action === 'open' && live.pending.phase === 'describe') return;
+      // While a confirmed move awaits its follow-up step (Open description or Steal
+      // target) it is locked until committed or reverted with Back.
+      if (live.pending && (live.pending.phase === 'describe' || live.pending.phase === 'target')) return;
       if (live.pending && live.pending.action === action) {
         live.pending = null;
       } else {
@@ -2884,6 +2903,17 @@
       const actor = liveActor(live);
       if (!pending || !actor) return;
       if (live.phase === 'ended') return;
+
+      // Step 1 of a Steal (active phase or the final-turn swap): confirm the intent and
+      // reveal the gift picker. Nothing is logged and the turn does not advance until a
+      // target is chosen. Sits before the final block so the swap is unified too.
+      if (pending.action === 'steal' && pending.phase !== 'target') {
+        live.pending = { action: 'steal', phase: 'target' };
+        saveState(false);
+        renderLiveContext();
+        updateLiveActionCluster();
+        return;
+      }
 
       // Final turn: every gift is opened and the turn has been handed to the first
       // player. "Steal" performs a one-time SWAP of two gifts; "Stand Pat" (pass)
@@ -3108,6 +3138,14 @@
         live.pending = { action: 'open', phase: 'select' };
         const input = document.getElementById('liveGiftLabelInput');
         if (input) input.value = '';
+        saveState(false);
+        renderLiveContext();
+        updateLiveActionCluster();
+        return;
+      }
+      // Same for a confirmed Steal awaiting its target picker (active or final swap).
+      if (live.pending && live.pending.action === 'steal' && live.pending.phase === 'target') {
+        live.pending = { action: 'steal', phase: 'select' };
         saveState(false);
         renderLiveContext();
         updateLiveActionCluster();

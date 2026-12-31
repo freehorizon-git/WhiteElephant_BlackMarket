@@ -1244,8 +1244,11 @@
     /* Move buttons stacked beneath the table */
     .live-turn-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
     .live-turn-actions .mini-btn { padding: 7px 13px; font-size: 12px; }
-    #liveActStealBtn { border-color: var(--crimson); color: #ff9b9b; }
-    #liveActStealBtn:hover { border-color: var(--crimson); color: #ff8787; }
+    /* Steal reads as a neutral action until hovered, then warms to crimson — mirroring
+       how Open stays neutral and warms to gold. Its armed (staged) fill is crimson too
+       (see #liveActStealBtn.pending below); :not(.pending) keeps the hover from doubling
+       up on an already-armed button. */
+    #liveActStealBtn:hover:not(.pending) { border-color: var(--crimson); color: #ff8787; }
     /* Final-turn "Stand Pat (End Game)" — the game-ending action. */
     #liveActPassBtn {
       font-size: 11px;
@@ -1260,6 +1263,14 @@
       background: rgba(212, 175, 55, 0.18);
       color: var(--gold-bright);
       box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.35);
+    }
+    /* The armed Steal keeps its crimson identity: a red fill in place of the gold default.
+       (Id + class outranks .mini-btn.pending, so it wins without fighting source order.) */
+    #liveActStealBtn.pending {
+      border-color: var(--crimson);
+      background: rgba(217, 56, 56, 0.18);
+      color: #ff8787;
+      box-shadow: inset 0 0 0 1px rgba(217, 56, 56, 0.4);
     }
 
     .live-turn-context { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: center; width: 100%; }
@@ -1295,6 +1306,12 @@
       border: 1px dashed var(--gold-dim);
       border-radius: 20px;
       padding: 4px 11px;
+    }
+    /* A staged Steal tints the pill crimson, matching its button and the steal log accent. */
+    .live-pending-badge.steal {
+      color: #ff8787;
+      background: rgba(217, 56, 56, 0.12);
+      border-color: rgba(217, 56, 56, 0.38);
     }
 
     /* --- Game log column --- */
