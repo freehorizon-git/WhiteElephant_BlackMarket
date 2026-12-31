@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Black Market Exchange // Confidential Dossier</title>
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 
@@ -227,12 +227,12 @@
             <div class="live-turn-actions" id="liveTurnActionRow">
               <button type="button" id="liveActOpenBtn" class="mini-btn">Open a Gift</button>
               <button type="button" id="liveActStealBtn" class="mini-btn">Steal a Gift</button>
-              <button type="button" id="liveActPassBtn" class="mini-btn">Pass</button>
+              <button type="button" id="liveActPassBtn" class="mini-btn">Stand Pat</button>
             </div>
             <div class="live-turn-context" id="liveTurnContextRow">
               <span class="live-context-label" id="liveContextLabel"></span>
-              <input type="text" id="liveGiftLabelInput" class="live-gift-label-input hidden" maxlength="80" placeholder="Gift description (e.g. Scented candle)" />
-              <select id="liveStealTargetSelect" class="theme-select hidden" aria-label="Gift to steal"></select>
+              <input type="text" id="liveGiftLabelInput" class="live-gift-label-input hidden" maxlength="80" placeholder="Gift description (e.g. Scented candle)" aria-labelledby="liveContextLabel" />
+              <select id="liveStealTargetSelect" class="theme-select hidden" aria-labelledby="liveContextLabel"></select>
             </div>
             <div class="live-turn-commit" id="liveTurnCommitRow">
               <span id="livePendingBadge" class="live-pending-badge hidden">—</span>
@@ -2546,7 +2546,7 @@
 
       // Open is only useful while wrapped gifts remain; in the final phase nothing is
       // wrapped and in the ended phase every move is disabled. Pass is a final-turn-
-      // only option, surfaced as "Stand Pat (End Game)".
+      // only option, surfaced as "Stand Pat".
       const canOpen = !!(actor && !isFinal && !isEnded && liveNextWrappedGift(live));
       const canSteal = !!(actor && !isEnded && liveStealableGifts(live, actor.id).length > 0);
       const passOk = !!(actor && !isEnded && canPass(live, actor));
@@ -2556,7 +2556,9 @@
       openBtn.classList.toggle('hidden', isFinal || isEnded);
       stealBtn.classList.toggle('hidden', isEnded);
       passBtn.classList.toggle('hidden', !isFinal);
-      passBtn.textContent = 'STAND PAT (End Game)';
+      // Final turn relabels the shared Open/Steal actions: Steal becomes a one-time Swap.
+      stealBtn.textContent = isFinal ? 'Swap Gifts' : 'Steal a Gift';
+      passBtn.textContent = 'Stand Pat';
 
       [
         [openBtn, canOpen, 'open'],
@@ -2583,7 +2585,7 @@
         canConfirm = true;
       }
       confirmBtn.textContent = describing ? 'Confirm Gift ▸'
-        : (stealTarget ? 'Confirm Steal ▸' : 'Confirm');
+        : (stealTarget ? (isFinal ? 'Confirm Swap ▸' : 'Confirm Steal ▸') : 'Confirm');
       confirmBtn.classList.toggle('hidden', isEnded);
       setLiveBtnDisabled(confirmBtn, isEnded || !canConfirm);
       // Once the game is locked, Previous Turn gives way to Reopen.
@@ -2845,7 +2847,10 @@
         const turnNo = (typeof entry.turn === 'number') ? entry.turn : (live.log.length - index);
         const turn = document.createElement('span');
         turn.className = 'live-log-turn';
-        turn.textContent = 'Turn ' + turnNo;
+        // Turn ROLE rides on glyphs (↺ recovery, ⏹ final), never on color — the edge
+        // always encodes the ACTION (gold = open, crimson = steal, muted = stand pat).
+        const roleGlyph = (entry.final ? '⏹ ' : '') + (entry.wasRecovery ? '↺ ' : '');
+        turn.textContent = roleGlyph + 'Turn ' + turnNo;
         const txt = document.createElement('span');
         txt.className = 'live-log-text';
         txt.textContent = entry.text;
@@ -2958,7 +2963,8 @@
             stealLimit: liveStealLimit(live),
             locked: liveGiftLocked(live, targetGift),
             text: actor.name + ' swaps ' + liveGiftDisplayLabel(actorGift) + ' for '
-              + liveGiftDisplayLabel(targetGift) + ' with ' + (targetMember ? targetMember.name : '—') + '.'
+              + liveGiftDisplayLabel(targetGift) + ' with ' + (targetMember ? targetMember.name : '—')
+              + '. The exchange is over.'
           });
         } else if (pending.action === 'pass') {
           if (!window.confirm('Stand Pat ends the exchange. No further turns will be recorded and the console will lock. End the game?')) return;

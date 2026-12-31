@@ -1249,13 +1249,8 @@
        (see #liveActStealBtn.pending below); :not(.pending) keeps the hover from doubling
        up on an already-armed button. */
     #liveActStealBtn:hover:not(.pending) { border-color: var(--crimson); color: #ff8787; }
-    /* Final-turn "Stand Pat (End Game)" — the game-ending action. */
-    #liveActPassBtn {
-      font-size: 11px;
-      letter-spacing: 0.5px;
-      border-color: var(--gold);
-      color: var(--gold-bright);
-    }
+    /* Stand Pat intentionally uses the neutral .mini-btn style — no permanent accent — so
+       it matches Open/Steal and only lights up on hover or when armed. */
 
     /* Armed (staged, unconfirmed) action */
     .mini-btn.pending {
@@ -1336,7 +1331,11 @@
     }
     .live-log-item.open { border-left-color: var(--gold); }
     .live-log-item.steal { border-left-color: var(--crimson); }
-    .live-log-item.recovery { border-left-color: #ffa94d; }
+    /* Edge color encodes the ACTION only: gold = open, crimson = steal (including the
+       final-turn swap, which is logged as a steal), muted = pass / Stand Pat. Turn ROLE
+       rides on glyphs in the turn label instead (↺ recovery, ⏹ final), so "red = steal"
+       holds on every row — recovery chains and the game-ending swap included.
+       (.live-log-item.recovery is an inert class hook; it carries no styles.) */
     .live-log-text { font-size: 12.5px; color: var(--text); line-height: 1.4; }
     .live-log-meta {
       font-family: 'Special Elite', monospace;
