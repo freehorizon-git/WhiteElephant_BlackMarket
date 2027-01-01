@@ -223,13 +223,17 @@
               <button type="button" id="liveActPassBtn" class="mini-btn">Stand Pat</button>
             </div>
             <div class="live-turn-context" id="liveTurnContextRow">
+              <!-- Row B: the "first Confirm" sits here from the start (disabled until a
+                   move is armed), then swaps out for the gift field / steal picker. -->
+              <button type="button" id="liveRevealBtn" class="mini-btn confirm">Confirm</button>
               <span class="live-context-label" id="liveContextLabel"></span>
               <input type="text" id="liveGiftLabelInput" class="live-gift-label-input hidden" maxlength="80" placeholder="Gift description (e.g. Scented candle)" aria-labelledby="liveContextLabel" />
               <select id="liveStealTargetSelect" class="theme-select hidden" aria-labelledby="liveContextLabel"></select>
             </div>
             <div class="live-turn-commit" id="liveTurnCommitRow">
-              <span id="livePendingBadge" class="live-pending-badge hidden">—</span>
-              <button type="button" id="liveConfirmBtn" class="mini-btn confirm">Confirm</button>
+              <!-- Row C: the turn's final Confirm (revealed only after the first Confirm)
+                   plus the Previous Turn / Back navigation. -->
+              <button type="button" id="liveConfirmBtn" class="mini-btn confirm hidden">Confirm</button>
               <button type="button" id="livePrevTurnBtn" class="mini-btn">◂ Previous Turn</button>
               <button type="button" id="liveReopenBtn" class="mini-btn hidden">↺ Reopen Exchange</button>
             </div>
@@ -2517,44 +2521,34 @@
       btn.classList.toggle('btn-disabled', disabled);
     }
 
-    function livePendingText(live, pending) {
-      const actor = liveActor(live);
-      const who = actor ? actor.name : '—';
-      if (!pending) return '';
-      const isFinal = !!(live && live.phase === 'final');
-      if (pending.action === 'steal') {
-        const sel = document.getElementById('liveStealTargetSelect');
-        const opt = sel ? sel.options[sel.selectedIndex] : null;
-        const label = (opt && opt.dataset && opt.dataset.label) ? opt.dataset.label : 'a gift';
-        return who + (isFinal ? ' swaps for ' : ' steals ') + label;
-      }
-      if (pending.action === 'pass') return who + (isFinal ? ' stands pat' : ' passes');
-      return who + ' opens a gift';
-    }
-
-    // Reflects gift/turn state onto the action cluster: enables only legal moves,
-    // stamps the staged one, and gates Confirm on a fully valid selection.
+    // Reflects gift/turn state onto the two-step action deck. Row B (the context row)
+    // holds the "first Confirm" that reveals the gift field / target picker; Row C (the
+    // commit row) holds the turn's final Confirm, which only appears after the first
+    // Confirm is pressed, plus the Previous Turn / Back navigation.
     function updateLiveActionCluster() {
       const live = currentLive();
       const openBtn = document.getElementById('liveActOpenBtn');
       const stealBtn = document.getElementById('liveActStealBtn');
       const passBtn = document.getElementById('liveActPassBtn');
+      const revealBtn = document.getElementById('liveRevealBtn');
       const confirmBtn = document.getElementById('liveConfirmBtn');
       const prevBtn = document.getElementById('livePrevTurnBtn');
-      const badge = document.getElementById('livePendingBadge');
       const reopenBtn = document.getElementById('liveReopenBtn');
-      if (!live || !openBtn || !stealBtn || !passBtn || !confirmBtn || !prevBtn) return;
+      if (!live || !openBtn || !stealBtn || !passBtn || !revealBtn || !confirmBtn || !prevBtn) return;
       const actor = liveActor(live);
       const pending = live.pending || null;
       const phase = live.phase || 'active';
       const isFinal = phase === 'final';
       const isEnded = phase === 'ended';
-      // Once an Open or Steal is confirmed we enter its follow-up step (describe the
-      // gift / pick the target): the move is locked and the only ways forward are
-      // completing that step or stepping back to the armed step.
+      // Selecting a move arms it (phase 'select'); pressing the first Confirm advances it
+      // to its follow-up step (open -> describe, steal -> target, pass -> ready).
+      const armed = !!(pending && pending.phase === 'select' && !isEnded);
       const describing = !!(pending && pending.action === 'open' && pending.phase === 'describe');
       const stealTarget = !!(pending && pending.action === 'steal' && pending.phase === 'target');
-      const locked = describing || stealTarget;
+      const passReady = !!(pending && pending.action === 'pass' && pending.phase === 'ready');
+      // A follow-up step is open: the move is locked and the only ways forward are
+      // completing that step or stepping back to the armed step.
+      const locked = describing || stealTarget || passReady;
 
       // Open is only useful while wrapped gifts remain; in the final phase nothing is
       // wrapped and in the ended phase every move is disabled. Pass is a final-turn-
@@ -2581,6 +2575,15 @@
         pair[0].classList.toggle('pending', !!(pending && pending.action === pair[2]));
       });
 
+      // Row B — the first Confirm. Always visible so its slot and meaning are stable from
+      // the start; it stays disabled until a move is armed, then pressing it swaps itself
+      // out for the gift field / target picker. Hidden only during a follow-up step (where
+      // the field takes its place) or once the exchange has ended.
+      revealBtn.classList.toggle('hidden', isEnded || locked);
+      setLiveBtnDisabled(revealBtn, !armed);
+
+      // Row C — the turn's final Confirm. It surfaces only after the first Confirm has
+      // been pressed (describe/target/ready), one step away from logging the turn.
       let canConfirm = false;
       if (describing) {
         const input = document.getElementById('liveGiftLabelInput');
@@ -2588,39 +2591,22 @@
       } else if (stealTarget) {
         const sel = document.getElementById('liveStealTargetSelect');
         canConfirm = !!(sel && sel.value !== '');
-      } else if (pending && pending.action === 'open' && canOpen) {
-        canConfirm = true;
-      } else if (pending && pending.action === 'steal' && canSteal) {
-        // Armed step: Confirm reveals the gift picker (the target step).
-        canConfirm = true;
-      } else if (pending && pending.action === 'pass' && passOk) {
-        canConfirm = true;
+      } else if (passReady) {
+        canConfirm = passOk;
       }
       confirmBtn.textContent = describing ? 'Confirm Gift ▸'
-        : (stealTarget ? (isFinal ? 'Confirm Swap ▸' : 'Confirm Steal ▸') : 'Confirm');
-      confirmBtn.classList.toggle('hidden', isEnded);
+        : (stealTarget ? (isFinal ? 'Confirm Swap ▸' : 'Confirm Steal ▸') : 'Confirm Stand Pat ▸');
+      confirmBtn.classList.toggle('hidden', isEnded || !locked);
       setLiveBtnDisabled(confirmBtn, isEnded || !canConfirm);
-      // Once the game is locked, Previous Turn gives way to Reopen.
+
+      // Row C — the Previous Turn / Back navigation. It reads "Back" while a follow-up
+      // step is open: stepping back then returns to the armed step for the same operative
+      // (not the previous player), so the label tracks whether a follow-up step is open.
       prevBtn.classList.toggle('hidden', isEnded);
       setLiveBtnDisabled(prevBtn, isEnded || !(locked || (live.log && live.log.length > 0)));
-      // During a follow-up step (gift-title entry or target picking), stepping back only
-      // returns to the armed step for the same operative — not the previous player — so
-      // label it "Back".
       prevBtn.textContent = locked ? '◂ Back' : '◂ Previous Turn';
+      // Once the game is locked, Previous Turn gives way to Reopen.
       if (reopenBtn) reopenBtn.classList.toggle('hidden', !isEnded);
-
-      if (badge) {
-        // Two-step moves (Open, Steal) hold the badge back during their armed step — it
-        // only announces the move once the follow-up step is reached, so it never reads
-        // as "already chosen" while nothing has been picked. Pass previews immediately.
-        const preparing = !!(pending && pending.phase === 'select' && pending.action !== 'pass');
-        const showBadge = !!(pending && !preparing);
-        badge.classList.toggle('hidden', !showBadge);
-        // A staged Steal wears the crimson identity — matching its button and the steal
-        // log accent — while the other moves keep the neutral gold pending pill.
-        badge.classList.toggle('steal', !!(pending && pending.action === 'steal'));
-        if (showBadge) badge.textContent = livePendingText(live, pending);
-      }
     }
 
     // Context row: reveals the gift-description input for Open, or the gift picker
@@ -2894,9 +2880,9 @@
       if (action === 'open' && !liveNextWrappedGift(live)) return;
       if (action === 'steal' && liveStealableGifts(live, actor.id).length === 0) return;
       if (action === 'pass' && !canPass(live, actor)) return;
-      // While a confirmed move awaits its follow-up step (Open description or Steal
-      // target) it is locked until committed or reverted with Back.
-      if (live.pending && (live.pending.phase === 'describe' || live.pending.phase === 'target')) return;
+      // While a move awaits its follow-up step (gift description, steal target, or the
+      // final Stand Pat confirmation) it is locked until committed or reverted with Back.
+      if (live.pending && live.pending.phase !== 'select') return;
       if (live.pending && live.pending.action === action) {
         live.pending = null;
       } else {
@@ -2913,6 +2899,33 @@
       return !!(live && member && live.phase === 'final');
     }
 
+    // Row B "first Confirm": advance an armed move one step. Open reveals the gift-
+    // description field, Steal reveals the target picker, and Stand Pat (final turn only)
+    // advances to its turn-confirming step. Nothing is logged and the turn does not move
+    // until the final Confirm (commitLiveTurn) is pressed.
+    function revealLiveStep() {
+      const live = currentLive();
+      if (!live) return;
+      const pending = live.pending;
+      if (!pending || pending.phase !== 'select' || live.phase === 'ended') return;
+      if (pending.action === 'open') {
+        const gift = liveNextWrappedGift(live);
+        if (!gift) return;
+        live.pending = { action: 'open', phase: 'describe', giftIdx: gift.idx };
+        const input = document.getElementById('liveGiftLabelInput');
+        if (input) { input.value = ''; input.focus(); }
+      } else if (pending.action === 'steal') {
+        live.pending = { action: 'steal', phase: 'target' };
+      } else if (pending.action === 'pass') {
+        live.pending = { action: 'pass', phase: 'ready' };
+      } else {
+        return;
+      }
+      saveState();
+      renderLiveContext();
+      updateLiveActionCluster();
+    }
+
     function commitLiveTurn() {
       const live = currentLive();
       if (!live) return;
@@ -2921,16 +2934,10 @@
       if (!pending || !actor) return;
       if (live.phase === 'ended') return;
 
-      // Step 1 of a Steal (active phase or the final-turn swap): confirm the intent and
-      // reveal the gift picker. Nothing is logged and the turn does not advance until a
-      // target is chosen. Sits before the final block so the swap is unified too.
-      if (pending.action === 'steal' && pending.phase !== 'target') {
-        live.pending = { action: 'steal', phase: 'target' };
-        saveState();
-        renderLiveContext();
-        updateLiveActionCluster();
-        return;
-      }
+      // The turn is only logged from a fully-staged follow-up step. The first Confirm
+      // (revealLiveStep) is what advances an armed move into describe/target/ready, so a
+      // still-armed 'select' pending never logs anything here.
+      if (pending.phase === 'select') return;
 
       // Final turn: every gift is opened and the turn has been handed to the first
       // player. "Steal" performs a one-time SWAP of two gifts; "Stand Pat" (pass)
@@ -3008,20 +3015,6 @@
         updateLiveActionCluster();
         updateLiveTurnBar();
         renderLiveLog();
-        return;
-      }
-
-      // Step 1 of an Open: confirm the move and reveal the description field. Nothing
-      // is logged and the turn does not advance until the gift is described.
-      if (pending.action === 'open' && pending.phase !== 'describe') {
-        const gift = liveNextWrappedGift(live);
-        if (!gift) return;
-        live.pending = { action: 'open', phase: 'describe', giftIdx: gift.idx };
-        const input = document.getElementById('liveGiftLabelInput');
-        if (input) { input.value = ''; input.focus(); }
-        saveState();
-        renderLiveContext();
-        updateLiveActionCluster();
         return;
       }
 
@@ -3164,6 +3157,14 @@
       // Same for a confirmed Steal awaiting its target picker (active or final swap).
       if (live.pending && live.pending.action === 'steal' && live.pending.phase === 'target') {
         live.pending = { action: 'steal', phase: 'select' };
+        saveState();
+        renderLiveContext();
+        updateLiveActionCluster();
+        return;
+      }
+      // Same for a confirmed Stand Pat awaiting its turn-confirming step (final turn).
+      if (live.pending && live.pending.action === 'pass' && live.pending.phase === 'ready') {
+        live.pending = { action: 'pass', phase: 'select' };
         saveState();
         renderLiveContext();
         updateLiveActionCluster();
@@ -3585,6 +3586,7 @@
     document.getElementById('liveActOpenBtn').addEventListener('click', () => stageLiveMove('open'));
     document.getElementById('liveActStealBtn').addEventListener('click', () => stageLiveMove('steal'));
     document.getElementById('liveActPassBtn').addEventListener('click', () => stageLiveMove('pass'));
+    document.getElementById('liveRevealBtn').addEventListener('click', revealLiveStep);
     document.getElementById('liveConfirmBtn').addEventListener('click', commitLiveTurn);
     document.getElementById('livePrevTurnBtn').addEventListener('click', previousLiveTurn);
     document.getElementById('liveReopenBtn').addEventListener('click', reopenLiveExchange);

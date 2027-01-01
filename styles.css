@@ -1212,7 +1212,9 @@
       padding-top: 12px;
       border-top: 1px dashed var(--card-border);
     }
-    .live-turn-line { display: flex; align-items: center; gap: 8px; }
+    /* Reserved one-line height so the recovery note toggling in/out (and the turn-name
+       swap) never nudges the action deck below it. */
+    .live-turn-line { display: flex; align-items: center; gap: 8px; min-height: 22px; }
     .live-turn-label {
       font-family: 'Special Elite', monospace;
       font-size: 11px;
@@ -1249,9 +1251,12 @@
       border-color: rgba(64, 192, 87, 0.5);
     }
 
-    /* Move buttons stacked beneath the table */
-    .live-turn-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
-    .live-turn-actions .mini-btn { padding: 7px 13px; font-size: 12px; }
+    /* Move buttons stacked beneath the table. The reserved min-height + nowrap keep this
+       row exactly one line tall in every state, so hiding Open on the final turn,
+       revealing Stand Pat, or relabeling Steal <-> Swap Gifts can never resize the center
+       pane — the buttons keep a fixed slot and only their contents swap inside it. */
+    .live-turn-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; min-height: 32px; }
+    .live-turn-actions .mini-btn { padding: 7px 13px; font-size: 12px; white-space: nowrap; }
     /* Steal reads as a neutral action until hovered, then warms to crimson — mirroring
        how Open stays neutral and warms to gold. Its armed (staged) fill is crimson too
        (see #liveActStealBtn.pending below); :not(.pending) keeps the hover from doubling
@@ -1276,7 +1281,10 @@
       box-shadow: inset 0 0 0 1px rgba(217, 56, 56, 0.4);
     }
 
-    .live-turn-context { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: center; width: 100%; }
+    /* Row B — holds the "first Confirm", which then swaps out for the gift-description
+       input / steal picker. The reserved min-height lets that swap happen inside a fixed
+       height instead of growing the pane. */
+    .live-turn-context { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: center; width: 100%; min-height: 30px; }
     .live-context-label {
       font-family: 'Special Elite', monospace;
       font-size: 11px;
@@ -1298,24 +1306,15 @@
     .live-gift-label-input::placeholder { color: var(--muted); }
     .live-gift-label-input:focus { border-color: var(--gold); outline: none; }
     #liveStealTargetSelect { flex: 1 1 210px; max-width: 300px; }
+    /* Row B's "first Confirm" matches the Row C commit button's size so the swap to the
+       field reads as a replacement rather than a shrink. */
+    #liveRevealBtn { padding: 7px 14px; font-size: 12px; }
 
-    .live-turn-commit { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: center; }
+    /* Row C — the turn's final Confirm (which appears only after the first Confirm) plus
+       the Previous Turn / Back navigation. The reserved min-height keeps the row one line
+       tall whether one button or two are showing, so the pane never resizes. */
+    .live-turn-commit { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; justify-content: center; min-height: 32px; }
     .live-turn-commit #liveConfirmBtn { padding: 7px 14px; font-size: 12px; }
-    .live-pending-badge {
-      font-family: 'Special Elite', monospace;
-      font-size: 11px;
-      color: var(--gold-bright);
-      background: rgba(212, 175, 55, 0.12);
-      border: 1px dashed var(--gold-dim);
-      border-radius: 20px;
-      padding: 4px 11px;
-    }
-    /* A staged Steal tints the pill crimson, matching its button and the steal log accent. */
-    .live-pending-badge.steal {
-      color: #ff8787;
-      background: rgba(217, 56, 56, 0.12);
-      border-color: rgba(217, 56, 56, 0.38);
-    }
 
     /* --- Game log column --- */
     .live-log-hint { font-size: 10.5px; color: var(--muted); font-style: italic; line-height: 1.45; margin: 6px 0 8px; }
