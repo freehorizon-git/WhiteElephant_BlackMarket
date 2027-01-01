@@ -39,13 +39,6 @@
           <h2 class="front-title" style="margin-bottom:4px;">GM Dossier Terminal</h2>
           <p class="front-sub" style="font-size:12px;">Select a directive on the left to inspect or edit its dossier card on the right.</p>
         </div>
-        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button type="button" id="saveNowBtn" class="mini-btn">Save</button>
-            <button type="button" id="resetBtn" class="mini-btn danger">Reset Terminal</button>
-          </div>
-          <span id="manualSaveMsg" style="font-size:11px; color:var(--green); min-height:14px;"></span>
-        </div>
       </div>
 
       <div class="gm-controls">
@@ -475,20 +468,13 @@
       el.classList.add('theme-' + (themeName || 'obsidian'));
     }
 
-    function saveState(manual) {
+    function saveState() {
       state.players = Math.max(1, Math.round(Number(document.getElementById('playerCountInput').value) || 10));
       state.buyIn = Math.max(0, Math.round(Number(document.getElementById('buyInInput').value) || 30));
       const venmoEl = document.getElementById('venmoHandleInput');
       if (venmoEl) state.venmoHandle = venmoEl.value.trim();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (manual) {
-          const msg = document.getElementById('manualSaveMsg');
-          if (msg) {
-            msg.textContent = 'Saved to browser!';
-            setTimeout(() => { msg.textContent = ''; }, 1800);
-          }
-        }
       } catch (e) {}
     }
 
@@ -821,7 +807,7 @@
 
       updateSortDropdown();
       renderGMList();
-      saveState(false);
+      saveState();
     }
 
     function updateSortDropdown() {
@@ -863,7 +849,7 @@
         cb.addEventListener('change', () => {
           item.active = cb.checked;
           updateStats();
-          saveState(false);
+          saveState();
           if (filterMode !== 'all') renderGMList();
           else row.classList.toggle('inactive', !item.active);
         });
@@ -1428,7 +1414,7 @@
 
       state.confirmedGames.unshift(newGame);
       selectedGameIdx = 0;
-      saveState(false);
+      saveState();
       renderLaunchpad();
       setGmFace(true);
     }
@@ -1474,7 +1460,7 @@
         nameInput.addEventListener('input', () => {
           if (game.isArchived) return;
           game.name = nameInput.value;
-          saveState(false);
+          saveState();
           if (typeof renderLaunchpadManifest === 'function') renderLaunchpadManifest();
         });
 
@@ -1526,7 +1512,7 @@
           const ok = window.confirm(`Delete "${game.name || 'this game'}" and its saved dossier links?`);
           if (!ok) return;
           state.confirmedGames.splice(idx, 1);
-          saveState(false);
+          saveState();
           renderLaunchpad();
         });
 
@@ -1602,7 +1588,7 @@
         };
       }));
 
-      saveState(false);
+      saveState();
       renderLaunchpadManifest();
     }
 
@@ -1688,7 +1674,7 @@
           archiveBtn.addEventListener('click', () => {
             if (!window.confirm('Archive this operation permanently? All fields and links will be locked.')) return;
             game.isArchived = true;
-            saveState(false);
+            saveState();
             renderLaunchpad();
           });
           archiveSlot.appendChild(archiveBtn);
@@ -1742,7 +1728,7 @@
             );
             if (!ok) return;
             game.isEnded = true;
-            saveState(false);
+            saveState();
             renderLaunchpad();
           });
           ledgerActions.appendChild(endGameBtn);
@@ -1967,7 +1953,7 @@
             guestInput.placeholder = 'Enter guest name to unlock...';
             guestInput.addEventListener('input', () => {
               entry.guestName = guestInput.value;
-              saveState(false);
+              saveState();
             });
 
             const confirmGuestBtn = document.createElement('button');
@@ -1984,7 +1970,7 @@
               }
               entry.guestName = trimmed;
               entry.guestConfirmed = true;
-              saveState(false);
+              saveState();
               renderLaunchpadManifest();
             });
 
@@ -2016,7 +2002,7 @@
           paidBtn.addEventListener('click', () => {
             if (!canTogglePaid) return;
             entry.paid = !entry.paid;
-            saveState(false);
+            saveState();
             renderLaunchpadManifest();
           });
 
@@ -2070,7 +2056,7 @@
           reimbBtn.addEventListener('click', () => {
             if (isArchived) return;
             entry.reimbursed = !entry.reimbursed;
-              saveState(false);
+              saveState();
               renderLaunchpadManifest();
             });
 
@@ -2240,7 +2226,7 @@
           pending: null,
           stealLimit: LIVE_STEAL_LIMIT_DEFAULT
         };
-        saveState(false);
+        saveState();
       }
       // Self-heal: keep the order referencing valid roster ids only.
       const ids = new Set(game.live.roster.map(m => m.id));
@@ -2490,7 +2476,7 @@
       const uids = Array.from(list.querySelectorAll('.live-bubble')).map(b => b.dataset.uid);
       if (uids.length === 0) return;
       live.order = uids;
-      saveState(false);
+      saveState();
       renderLiveConsole();
     }
 
@@ -2498,7 +2484,7 @@
       const live = currentLive();
       if (!live || liveOrderLocked(live)) return;
       live.order = shuffleInPlace(live.order);
-      saveState(false);
+      saveState();
       renderLiveConsole();
     }
 
@@ -2516,7 +2502,7 @@
         live.locked = true;
         if (live.phase !== 'final' && live.phase !== 'ended') live.phase = 'active';
       }
-      saveState(false);
+      saveState();
       renderLiveConsole();
     }
 
@@ -2916,7 +2902,7 @@
       } else {
         live.pending = { action: action, phase: 'select' };
       }
-      saveState(false);
+      saveState();
       renderLiveContext();
       updateLiveActionCluster();
     }
@@ -2940,7 +2926,7 @@
       // target is chosen. Sits before the final block so the swap is unified too.
       if (pending.action === 'steal' && pending.phase !== 'target') {
         live.pending = { action: 'steal', phase: 'target' };
-        saveState(false);
+        saveState();
         renderLiveContext();
         updateLiveActionCluster();
         return;
@@ -3014,7 +3000,7 @@
         }
         live.pending = null;
         live.phase = 'ended';
-        saveState(false);
+        saveState();
         renderLiveOrder();
         renderLiveTable();
         renderLiveGiftGrid();
@@ -3033,7 +3019,7 @@
         live.pending = { action: 'open', phase: 'describe', giftIdx: gift.idx };
         const input = document.getElementById('liveGiftLabelInput');
         if (input) { input.value = ''; input.focus(); }
-        saveState(false);
+        saveState();
         renderLiveContext();
         updateLiveActionCluster();
         return;
@@ -3149,7 +3135,7 @@
         live.recovery = null;
         live.currentTurnIndex = 0;
       }
-      saveState(false);
+      saveState();
       renderLiveOrder();
       renderLiveTable();
       renderLiveGiftGrid();
@@ -3170,7 +3156,7 @@
         live.pending = { action: 'open', phase: 'select' };
         const input = document.getElementById('liveGiftLabelInput');
         if (input) input.value = '';
-        saveState(false);
+        saveState();
         renderLiveContext();
         updateLiveActionCluster();
         return;
@@ -3178,7 +3164,7 @@
       // Same for a confirmed Steal awaiting its target picker (active or final swap).
       if (live.pending && live.pending.action === 'steal' && live.pending.phase === 'target') {
         live.pending = { action: 'steal', phase: 'select' };
-        saveState(false);
+        saveState();
         renderLiveContext();
         updateLiveActionCluster();
         return;
@@ -3219,7 +3205,7 @@
         live.currentTurnIndex = actorIdx !== -1 ? actorIdx : 0;
       }
       live.pending = null;
-      saveState(false);
+      saveState();
       renderLiveOrder();
       renderLiveTable();
       renderLiveGiftGrid();
@@ -3407,14 +3393,14 @@
       await showGmTerminal();
     }
 
-    document.getElementById('playerCountInput').addEventListener('input', () => { updateStats(); saveState(false); });
-    document.getElementById('buyInInput').addEventListener('input', () => { updateStats(); renderInlinePreview(); saveState(false); });
-    document.getElementById('venmoHandleInput').addEventListener('input', () => { saveState(false); renderInlinePreview(); });
+    document.getElementById('playerCountInput').addEventListener('input', () => { updateStats(); saveState(); });
+    document.getElementById('buyInInput').addEventListener('input', () => { updateStats(); renderInlinePreview(); saveState(); });
+    document.getElementById('venmoHandleInput').addEventListener('input', () => { saveState(); renderInlinePreview(); });
 
     document.getElementById('cardThemeSelect').addEventListener('change', (e) => {
       state.theme = e.target.value;
       applyCardTheme(document.getElementById('gmPreviewWrapper'), state.theme);
-      saveState(false);
+      saveState();
     });
 
     document.getElementById('gmFlipCardBtn').addEventListener('click', () => {
@@ -3432,7 +3418,7 @@
       if (isEditingSelected) {
         isEditingSelected = false;
         editSnapshot = null;
-        saveState(false);
+        saveState();
       } else {
         editSnapshot = {
           tier: item.tier,
@@ -3495,7 +3481,7 @@
       if (wrapper) wrapper.classList.add('revealed');
 
       renderGMList();
-      saveState(false);
+      saveState();
     });
 
     document.getElementById('gmDeleteCardBtn').addEventListener('click', () => {
@@ -3512,7 +3498,7 @@
       isEditingSelected = false;
       editSnapshot = null;
       renderGMList();
-      saveState(false);
+      saveState();
     });
 
     function cycleFilterMode() {
@@ -3573,34 +3559,10 @@
       }
 
       renderGMList();
-      saveState(false);
-    });
-    document.getElementById('saveNowBtn').addEventListener('click', () => saveState(true));
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      const ok = window.confirm(
-        'Reset all terminal settings to factory defaults?\n\nThis will revert player count, buy-in, and all prompt edits, and permanently delete any custom cards you created.'
-      );
-      if (!ok) return;
-
-      localStorage.removeItem(STORAGE_KEY);
-      rememberScreen(null);
-      state = { players: 10, buyIn: 30, venmoHandle: '', theme: 'obsidian', confirmedGames: [], nextGameNumber: 1, prompts: buildDefaultPrompts() };
-      selectedIdx = 0;
-      isEditingSelected = false;
-      sortField = 'selected';
-      sortDir = 'desc';
-      filterMode = 'all';
-
-      const filterBtn = document.getElementById('filterStatusBtn');
-      if (filterBtn) {
-        filterBtn.textContent = 'Show: All';
-        filterBtn.classList.remove('sort-active');
-      }
-      updateSortDropdown();
-      sortPrompts('selected', 'desc');
+      saveState();
     });
     
-    document.getElementById('venmoHandleInput').addEventListener('input', () => { saveState(false); });
+    document.getElementById('venmoHandleInput').addEventListener('input', () => { saveState(); });
     window.addEventListener('resize', () => { syncListHeaderInset(); syncListHeight(); });
     // Re-measure once the web fonts load, since the preview toolbar height depends on font metrics.
     if (document.fonts && document.fonts.ready) {
